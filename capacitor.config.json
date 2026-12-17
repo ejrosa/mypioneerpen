@@ -9,18 +9,18 @@
   },
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#F8F2E6",
+    "backgroundColor": "#F4EFE4",
     "allowsLinkPreview": false
   },
   "android": {
-    "backgroundColor": "#F8F2E6",
+    "backgroundColor": "#F4EFE4",
     "allowMixedContent": false
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
       "launchShowDuration": 1200,
-      "backgroundColor": "#F8F2E6",
+      "backgroundColor": "#F4EFE4",
       "showSpinner": false,
       "splashFullScreen": true,
       "splashImmersive": false
@@ -28,7 +28,7 @@
     "StatusBar": {
       "overlaysWebView": true,
       "style": "DARK",
-      "backgroundColor": "#F8F2E6"
+      "backgroundColor": "#F4EFE4"
     },
     "Keyboard": {
       "resize": "native",

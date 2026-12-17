@@ -215,14 +215,36 @@ async function generateLetters({ letterType, name, situation, topic, tone, lengt
 // STYLES — one object, easy to tweak
 // ============================================================================
 
-const INK = '#1C1B17';
-const MUTED = '#6B665C';
-const PARCHMENT = '#F8F2E6';
-const CARD = '#FDFAF3';
-const BORDER = '#DDD4C1';
-const SAGE = '#6B8564';
-const SAGE_DARK = '#4F6548';
-const ROSE = '#B86B5E';
+// Warm parchment and pen ink. Button and text colors are darkened so
+// white-on-sage and muted-on-paper clear WCAG AA in daylight.
+// Each token is a CSS variable with that hex as the fallback, so the
+// committed theme stays this palette. A capture script can set the
+// variables to preview another treatment without changing the default.
+const INK = 'var(--pp-ink, #2A241C)';
+const MUTED = 'var(--pp-muted, #5C564C)';
+const PARCHMENT = 'var(--pp-parchment, #F4EFE4)';
+const CARD = 'var(--pp-card, #FBF7F0)';
+const PAPER = 'var(--pp-paper, #FFFDF8)';
+const BORDER = 'var(--pp-border, #8A7B68)';
+const SAGE = 'var(--pp-sage, #3D5C45)';
+const SAGE_DARK = 'var(--pp-sage-dark, #2C4533)';
+const WASH = 'var(--pp-wash, #E6EFE3)';
+const ROSE = 'var(--pp-rose, #8B4338)';
+const PLUM = 'var(--pp-plum, #6E4580)';
+const ON_COLOR = 'var(--pp-on, #FFFFFF)';
+const ERROR_BG = 'var(--pp-error-bg, #F8EBE6)';
+const ERROR_BORDER = 'var(--pp-error-border, #E4C4B8)';
+const ERROR_INK = 'var(--pp-error-ink, #6E2E22)';
+const DISABLED_BG = 'var(--pp-disabled-bg, #E4DDD2)';
+const DISABLED_INK = 'var(--pp-disabled-ink, #5E574C)';
+const UI_FONT = 'var(--pp-ui, "Source Sans 3", "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif)';
+const DISPLAY_FONT = 'var(--pp-display, "Fraunces", "Iowan Old Style", Palatino, Georgia, serif)';
+const SPLASH_FONT = 'var(--pp-splash, "Playfair Display", "Fraunces", "Iowan Old Style", Georgia, serif)';
+const TAB_WRITE = 'var(--pp-tab-write, #1F4E89)';
+const TAB_TICKET = 'var(--pp-tab-ticket, #9A3B36)';
+const TAB_IDEA = 'var(--pp-tab-idea, #8A5A10)';
+const RADIUS = 'var(--pp-radius, 12px)';
+const RADIUS_LG = 'var(--pp-radius-lg, 14px)';
 
 // Support link used by the footer and About modal.
 // Replace with your real PayPal.me link (e.g. 'https://paypal.me/yourname'),
@@ -251,9 +273,12 @@ const SAFE_LEFT = 'var(--safe-area-inset-left, env(safe-area-inset-left, 0px))';
 
 const styles = {
   outer: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
+    fontFamily: UI_FONT,
     background: PARCHMENT,
     color: INK,
+    lineHeight: 1.5,
+    fontSize: '16px',
+    WebkitFontSmoothing: 'antialiased',
     // Fill the entire viewport on phones, including the safe-area insets
     // so content doesn't hide behind iPhone notches or Android gesture bars.
     // dvh tracks the visible viewport when the mobile browser chrome shows and hides.
@@ -275,7 +300,7 @@ const styles = {
     boxShadow: 'none',
     // Safe-area padding for iPhone notches and home indicators,
     // plus comfortable reading padding on all sides.
-    padding: `max(24px, ${SAFE_TOP}) max(20px, ${SAFE_RIGHT}) max(20px, ${SAFE_BOTTOM}) max(20px, ${SAFE_LEFT})`,
+    padding: `max(24px, ${SAFE_TOP}) max(20px, ${SAFE_RIGHT}) calc(${TAB_BAR_H}px + 16px + ${SAFE_BOTTOM}) max(20px, ${SAFE_LEFT})`,
     display: 'flex',
     flexDirection: 'column',
     // Fill the screen height on mobile so buttons are always reachable at the bottom.
@@ -283,18 +308,20 @@ const styles = {
     boxSizing: 'border-box'
   },
   stepLabel: {
-    fontSize: '13px',
+    fontSize: '12px',
+    fontWeight: 600,
     color: MUTED,
     textAlign: 'center',
-    marginBottom: '8px',
-    letterSpacing: '0.02em'
+    marginBottom: '10px',
+    letterSpacing: '0.08em',
+    lineHeight: 1.4
   },
   progressTrack: {
-    height: '4px',
+    height: '6px',
     background: BORDER,
-    borderRadius: '2px',
+    borderRadius: '999px',
     overflow: 'hidden',
-    marginBottom: '28px'
+    marginBottom: '24px'
   },
   progressFill: {
     height: '100%',
@@ -302,61 +329,69 @@ const styles = {
     transition: 'width 0.3s ease'
   },
   heading: {
-    fontFamily: 'Fraunces, "Iowan Old Style", Georgia, serif',
-    fontSize: '26px',
-    fontWeight: 500,
-    lineHeight: 1.25,
-    marginBottom: '20px',
+    fontFamily: DISPLAY_FONT,
+    fontSize: 'var(--pp-heading, 28px)',
+    fontWeight: 'var(--pp-heading-weight, 500)',
+    lineHeight: 1.15,
+    letterSpacing: 'var(--pp-heading-track, -0.02em)',
+    marginBottom: '16px',
     color: INK
   },
   textInput: {
     width: '100%',
-    minHeight: '80px',
+    minHeight: '88px',
     padding: '14px 16px',
     fontSize: '17px',
     fontFamily: 'inherit',
     color: INK,
-    background: '#fff',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '12px',
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS,
     outline: 'none',
     resize: 'vertical',
-    lineHeight: 1.5,
+    lineHeight: 1.55,
     boxSizing: 'border-box'
   },
   smallInput: {
     width: '100%',
-    padding: '14px 16px',
+    minHeight: '48px',
+    padding: '12px 16px',
     fontSize: '17px',
     fontFamily: 'inherit',
     color: INK,
-    background: '#fff',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '12px',
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS,
     outline: 'none',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    lineHeight: 1.4
   },
   voiceBtn: {
     marginTop: '12px',
     width: '100%',
-    padding: '12px',
-    fontSize: '15px',
+    minHeight: '48px',
+    padding: '12px 16px',
+    fontSize: '16px',
+    fontWeight: 600,
     fontFamily: 'inherit',
     color: INK,
-    background: 'transparent',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '12px',
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS,
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: '8px'
+    gap: '8px',
+    boxSizing: 'border-box'
   },
   exampleLabel: {
     fontSize: '14px',
+    fontWeight: 600,
     color: MUTED,
     marginTop: '20px',
-    marginBottom: '10px'
+    marginBottom: '10px',
+    lineHeight: 1.4
   },
   chipList: {
     display: 'flex',
@@ -364,15 +399,18 @@ const styles = {
     gap: '8px'
   },
   chip: {
+    minHeight: '48px',
     padding: '12px 14px',
-    background: '#fff',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '10px',
-    fontSize: '15px',
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS,
+    fontSize: '16px',
+    lineHeight: 1.35,
     color: INK,
     cursor: 'pointer',
     textAlign: 'left',
-    fontFamily: 'inherit'
+    fontFamily: 'inherit',
+    boxSizing: 'border-box'
   },
   optionList: {
     display: 'flex',
@@ -380,28 +418,32 @@ const styles = {
     gap: '10px'
   },
   option: {
+    minHeight: '48px',
     padding: '16px',
-    background: '#fff',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '12px',
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS,
     cursor: 'pointer',
     textAlign: 'left',
-    fontFamily: 'inherit'
+    fontFamily: 'inherit',
+    boxSizing: 'border-box'
   },
   optionSelected: {
-    background: '#EFF2EB',
+    background: WASH,
     borderColor: SAGE,
     borderWidth: '2px',
-    padding: '15px' // compensate for 2px border so it doesn't jump
+    padding: '15.5px' // compensate for the thicker border so the card doesn't jump
   },
   optionTitle: {
     fontSize: '17px',
-    fontWeight: 500,
+    fontWeight: 600,
     color: INK,
-    marginBottom: '2px'
+    marginBottom: '2px',
+    lineHeight: 1.3
   },
   optionHint: {
     fontSize: '14px',
+    lineHeight: 1.4,
     color: MUTED
   },
   buttonRow: {
@@ -412,29 +454,36 @@ const styles = {
   },
   backBtn: {
     flex: 1,
-    padding: '16px',
+    minHeight: '48px',
+    padding: '14px 16px',
     fontSize: '16px',
+    fontWeight: 600,
     fontFamily: 'inherit',
     color: INK,
-    background: 'transparent',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '12px',
-    cursor: 'pointer'
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS,
+    cursor: 'pointer',
+    boxSizing: 'border-box'
   },
   primaryBtn: {
     flex: 2,
-    padding: '16px',
+    minHeight: '48px',
+    padding: '14px 16px',
     fontSize: '16px',
-    fontWeight: 500,
+    fontWeight: 600,
+    letterSpacing: '0.01em',
     fontFamily: 'inherit',
-    color: '#fff',
+    color: ON_COLOR,
     background: SAGE,
     border: 'none',
-    borderRadius: '12px',
-    cursor: 'pointer'
+    borderRadius: RADIUS,
+    cursor: 'pointer',
+    boxSizing: 'border-box'
   },
   primaryBtnDisabled: {
-    background: '#B8BEB2',
+    background: DISABLED_BG,
+    color: DISABLED_INK,
     cursor: 'not-allowed'
   },
   loadingWrap: {
@@ -447,31 +496,33 @@ const styles = {
     color: MUTED
   },
   draftCard: {
-    background: '#fff',
-    border: `1px solid ${BORDER}`,
-    borderRadius: '14px',
+    background: PAPER,
+    border: `1.5px solid ${BORDER}`,
+    borderRadius: RADIUS_LG,
     padding: '20px',
     marginBottom: '14px',
     whiteSpace: 'pre-wrap',
-    fontSize: '15px',
-    lineHeight: 1.65,
+    fontSize: '16px',
+    lineHeight: 1.7,
     color: INK
   },
   draftLabel: {
     fontSize: '12px',
-    fontWeight: 500,
+    fontWeight: 700,
     color: ROSE,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.1em',
     textTransform: 'uppercase',
-    marginBottom: '10px'
+    marginBottom: '10px',
+    lineHeight: 1.4
   },
   errorBox: {
-    background: '#FBECE7',
-    border: '1px solid #E8C4B4',
-    color: '#6E2A17',
-    padding: '14px',
-    borderRadius: '10px',
-    fontSize: '14px',
+    background: ERROR_BG,
+    border: `1.5px solid ${ERROR_BORDER}`,
+    color: ERROR_INK,
+    padding: '14px 16px',
+    borderRadius: RADIUS,
+    fontSize: '15px',
+    lineHeight: 1.45,
     marginBottom: '14px'
   }
 };
@@ -550,10 +601,10 @@ function InstallPrompt() {
           maxWidth: '340px',
           width: '100%'
         }}>
-          <div style={{ fontFamily: 'Fraunces, Georgia, serif', fontSize: '20px', fontWeight: 500, marginBottom: '16px' }}>
+          <div style={{ fontFamily: DISPLAY_FONT, fontSize: '22px', fontWeight: 500, lineHeight: 1.25, marginBottom: '16px' }}>
             Install on iPhone or iPad
           </div>
-          <ol style={{ fontSize: '15px', lineHeight: 1.7, color: INK, paddingLeft: '20px', margin: 0 }}>
+          <ol style={{ fontSize: '16px', lineHeight: 1.6, color: INK, paddingLeft: '20px', margin: 0 }}>
             <li>Tap the <strong>Share</strong> button at the bottom of Safari (the square with an arrow pointing up)</li>
             <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
             <li>Tap <strong>Add</strong> in the top-right</li>
@@ -563,13 +614,14 @@ function InstallPrompt() {
             style={{
               marginTop: '20px',
               width: '100%',
+              minHeight: '48px',
               padding: '14px',
               background: SAGE,
-              color: '#fff',
+              color: ON_COLOR,
               border: 'none',
-              borderRadius: '12px',
-              fontSize: '15px',
-              fontWeight: 500,
+              borderRadius: RADIUS,
+              fontSize: '16px',
+              fontWeight: 600,
               cursor: 'pointer',
               fontFamily: 'inherit'
             }}
@@ -598,12 +650,12 @@ function InstallPrompt() {
       gap: '12px',
       boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
       zIndex: 100,
-      fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif'
+      fontFamily: UI_FONT
     }}>
       <div style={{
         width: '40px',
         height: '40px',
-        background: '#EFF2EB',
+        background: WASH,
         borderRadius: '10px',
         display: 'flex',
         alignItems: 'center',
@@ -622,13 +674,14 @@ function InstallPrompt() {
       <button
         onClick={handleInstall}
         style={{
-          padding: '8px 14px',
+          minHeight: '44px',
+          padding: '10px 16px',
           background: SAGE,
-          color: '#fff',
+          color: ON_COLOR,
           border: 'none',
-          borderRadius: '8px',
-          fontSize: '13px',
-          fontWeight: 500,
+          borderRadius: '10px',
+          fontSize: '15px',
+          fontWeight: 600,
           cursor: 'pointer',
           fontFamily: 'inherit',
           whiteSpace: 'nowrap'
@@ -640,11 +693,13 @@ function InstallPrompt() {
         onClick={handleDismiss}
         title="Dismiss"
         style={{
-          padding: '4px 8px',
+          width: '44px',
+          height: '44px',
+          padding: 0,
           background: 'transparent',
           color: MUTED,
           border: 'none',
-          fontSize: '18px',
+          fontSize: '22px',
           cursor: 'pointer',
           lineHeight: 1,
           flexShrink: 0
@@ -744,11 +799,12 @@ function SplashScreen({ onContinue, language, setLanguage }) {
             background: 'none',
             border: 'none',
             color: MUTED,
-            fontSize: '13px',
-            letterSpacing: '0.14em',
+            fontSize: '14px',
+            fontWeight: 600,
+            letterSpacing: '0.12em',
             cursor: 'pointer',
-            padding: '10px 14px',
-            opacity: 0.7,
+            minHeight: '44px',
+            padding: '12px 14px',
             fontFamily: 'inherit'
           }}
         >
@@ -758,11 +814,11 @@ function SplashScreen({ onContinue, language, setLanguage }) {
         {/* Faint inner frame, matches Instagram images */}
         <div style={{
           position: 'absolute',
-          top: '56px',
+          top: `calc(56px + ${SAFE_TOP})`,
           right: '56px',
-          bottom: '56px',
+          bottom: `calc(56px + ${SAFE_BOTTOM})`,
           left: '56px',
-          border: `1px solid rgba(28,27,23,0.15)`,
+          border: '1px solid rgba(42, 36, 28, 0.28)',
           pointerEvents: 'none'
         }} />
 
@@ -801,30 +857,30 @@ function SplashScreen({ onContinue, language, setLanguage }) {
                 aria-hidden="true"
               >
                 {/* Pen barrel — dark ink color */}
-                <rect x="28" y="20" width="14" height="90" rx="3" fill="#1C1B17"/>
+                <rect x="28" y="20" width="14" height="90" rx="3" fill={INK}/>
                 {/* Cap band — small sage accent */}
-                <rect x="28" y="50" width="14" height="3" fill="#6B8564"/>
+                <rect x="28" y="50" width="14" height="3" fill={SAGE}/>
                 {/* Grip (lighter section near nib) */}
-                <rect x="29" y="108" width="12" height="20" rx="2" fill="#3A3732"/>
-                {/* Nib — parchment-colored triangle */}
-                <path d="M 35 128 L 26 162 L 30 164 L 35 168 L 40 164 L 44 162 Z" fill="#1C1B17"/>
+                <rect x="29" y="108" width="12" height="20" rx="2" fill="#3A342C"/>
+                {/* Nib */}
+                <path d="M 35 128 L 26 162 L 30 164 L 35 168 L 40 164 L 44 162 Z" fill={INK}/>
                 {/* Nib slit */}
-                <line x1="35" y1="140" x2="35" y2="162" stroke="#F8F2E6" strokeWidth="1.2"/>
+                <line x1="35" y1="140" x2="35" y2="162" stroke={PARCHMENT} strokeWidth="1.2"/>
                 {/* Breather hole */}
-                <circle cx="35" cy="144" r="1.8" fill="#F8F2E6"/>
+                <circle cx="35" cy="144" r="1.8" fill={PARCHMENT}/>
                 {/* Clip on barrel */}
-                <rect x="41" y="22" width="2" height="26" fill="#F8F2E6" opacity="0.7"/>
+                <rect x="41" y="22" width="2" height="26" fill={PARCHMENT} opacity="0.85"/>
               </svg>
             )}
 
             {/* Wordmark — letters appear one at a time, in classical serif */}
             <div style={{
-              fontFamily: '"Playfair Display", "EB Garamond", Garamond, Georgia, serif',
+              fontFamily: SPLASH_FONT,
               fontSize: 'clamp(48px, 11vw, 76px)',
               fontWeight: 500,
               fontStyle: 'italic',
               color: INK,
-              letterSpacing: '0.005em',
+              letterSpacing: '-0.02em',
               display: 'flex',
               position: 'relative',
               zIndex: 1,
@@ -871,10 +927,11 @@ function SplashScreen({ onContinue, language, setLanguage }) {
 
           {/* Tagline — fades in with the button */}
           <div style={{
-            fontFamily: '"Playfair Display", "EB Garamond", Garamond, Georgia, serif',
+            fontFamily: SPLASH_FONT,
             fontSize: '18px',
             fontStyle: 'italic',
             fontWeight: 400,
+            lineHeight: 1.4,
             color: MUTED,
             textAlign: 'center',
             letterSpacing: '0.01em',
@@ -906,14 +963,15 @@ function SplashScreen({ onContinue, language, setLanguage }) {
                   key={lang.id}
                   onClick={() => setLanguage(lang.id)}
                   style={{
-                    padding: '8px 18px',
-                    background: isActive ? SAGE : 'transparent',
-                    color: isActive ? PARCHMENT : MUTED,
+                    minHeight: '44px',
+                    padding: '10px 22px',
+                    background: isActive ? SAGE : PAPER,
+                    color: isActive ? ON_COLOR : INK,
                     border: `1.5px solid ${isActive ? SAGE : BORDER}`,
-                    borderRadius: '20px',
-                    fontSize: '13px',
-                    fontWeight: isActive ? 600 : 400,
-                    letterSpacing: '0.04em',
+                    borderRadius: '999px',
+                    fontSize: '15px',
+                    fontWeight: 600,
+                    letterSpacing: '0.02em',
                     cursor: 'pointer',
                     fontFamily: 'inherit',
                     transition: 'all 0.15s'
@@ -930,17 +988,18 @@ function SplashScreen({ onContinue, language, setLanguage }) {
             onClick={handleDismiss}
             style={{
               marginTop: '16px',
-              padding: '15px 44px',
+              minHeight: '48px',
+              padding: '14px 44px',
               background: INK,
               color: PARCHMENT,
               border: 'none',
-              borderRadius: '10px',
+              borderRadius: RADIUS,
               fontSize: '15px',
-              letterSpacing: '0.18em',
+              letterSpacing: '0.16em',
               textTransform: 'uppercase',
               cursor: 'pointer',
               fontFamily: 'inherit',
-              fontWeight: 500,
+              fontWeight: 600,
               opacity: 0,
               animation: phase >= 2
                 ? 'pioneer-splash-fade-in 0.6s ease-out 0.5s forwards'
@@ -958,8 +1017,9 @@ function SplashScreen({ onContinue, language, setLanguage }) {
           left: 0,
           right: 0,
           textAlign: 'center',
-          fontSize: '11px',
-          letterSpacing: '0.28em',
+          fontSize: '12px',
+          fontWeight: 600,
+          letterSpacing: '0.22em',
           color: MUTED,
           opacity: 0,
           animation: phase >= 2
@@ -985,31 +1045,31 @@ function BottomTabBar({ activeTab, setActiveTab }) {
     {
       id: 'home',
       label: 'Write',
-      activeColor: '#4A90D9',   // sky blue
+      activeColor: TAB_WRITE,   // deep pen blue, still distinct from the other tabs
       icon: (active) => (
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
           {/* Barrel */}
           <rect x="10.5" y="2" width="5" height="11" rx="2.5"
-            fill={active ? '#4A90D9' : '#B0C4DE'}/>
+            fill={active ? TAB_WRITE : '#8EABCC'}/>
           {/* Cap band */}
           <rect x="10.5" y="7" width="5" height="2"
-            fill={active ? '#2E6DB4' : '#8FA8C8'}/>
+            fill={active ? '#163A68' : '#6E8AAD'}/>
           {/* Clip */}
           <rect x="15" y="2.5" width="1.2" height="7" rx="0.6"
-            fill={active ? '#2E6DB4' : '#8FA8C8'} opacity="0.8"/>
+            fill={active ? '#163A68' : '#6E8AAD'} opacity="0.8"/>
           {/* Grip section */}
           <path d="M11 13h4l.5 2h-5z"
-            fill={active ? '#2E6DB4' : '#8FA8C8'}/>
+            fill={active ? '#163A68' : '#6E8AAD'}/>
           {/* Nib */}
           <path d="M11.5 15L12 22l.5-1 .5 1 .5-7z"
-            fill={active ? '#1C1B17' : '#7A8FA8'}/>
+            fill={active ? INK : '#4E6886'}/>
           {/* Nib slit */}
           <line x1="12.5" y1="16.5" x2="12.5" y2="20.5"
             stroke={active ? '#ffffff' : '#E8F0F8'}
             strokeWidth="0.8" strokeLinecap="round"/>
           {/* Ink drop */}
           <circle cx="12.5" cy="22" r="1.2"
-            fill={active ? '#4A90D9' : '#B0C4DE'} opacity="0.85"/>
+            fill={active ? TAB_WRITE : '#8EABCC'} opacity="0.85"/>
           {/* Shine on barrel */}
           <rect x="11.5" y="3" width="1" height="5" rx="0.5"
             fill="white" opacity={active ? 0.35 : 0.2}/>
@@ -1019,12 +1079,12 @@ function BottomTabBar({ activeTab, setActiveTab }) {
     {
       id: 'ticket',
       label: 'Tickets',
-      activeColor: '#E05C5C',   // coral red
+      activeColor: TAB_TICKET,   // sealing-wax red
       icon: (active) => (
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
           {/* Ticket background */}
           <path d="M2 8a2 2 0 012-2h16a2 2 0 012 2v1.5a2.5 2.5 0 000 5V16a2 2 0 01-2 2H4a2 2 0 01-2-2v-1.5a2.5 2.5 0 000-5V8z"
-            fill={active ? '#E05C5C' : '#F0B8B8'}/>
+            fill={active ? TAB_TICKET : '#E3B1AC'}/>
           {/* Dashed divider */}
           <line x1="9" y1="8" x2="9" y2="16"
             stroke={active ? '#ffffff' : '#F8E0E0'}
@@ -1043,12 +1103,12 @@ function BottomTabBar({ activeTab, setActiveTab }) {
     {
       id: 'suggest',
       label: 'Ideas',
-      activeColor: '#F5A623',   // warm amber/gold
+      activeColor: TAB_IDEA,   // brass
       icon: (active) => (
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
           {/* Bulb glass */}
           <path d="M12 2a7 7 0 015.196 11.732c-.71.8-1.196 1.8-1.196 2.768v.5H8v-.5c0-.968-.486-1.968-1.196-2.768A7 7 0 0112 2z"
-            fill={active ? '#F5A623' : '#F5D78E'}/>
+            fill={active ? TAB_IDEA : '#E4C78A'}/>
           {/* Glow effect when active */}
           {active && (
             <path d="M12 2a7 7 0 015.196 11.732c-.71.8-1.196 1.8-1.196 2.768v.5H8v-.5c0-.968-.486-1.968-1.196-2.768A7 7 0 0112 2z"
@@ -1056,9 +1116,9 @@ function BottomTabBar({ activeTab, setActiveTab }) {
           )}
           {/* Base of bulb */}
           <rect x="9" y="17" width="6" height="1.5" rx="0.75"
-            fill={active ? '#D4891A' : '#C8A855'}/>
+            fill={active ? '#6E4710' : '#B8924A'}/>
           <rect x="9.5" y="19" width="5" height="1.5" rx="0.75"
-            fill={active ? '#D4891A' : '#C8A855'}/>
+            fill={active ? '#6E4710' : '#B8924A'}/>
           {/* Filament */}
           <path d="M10 11 Q12 9 14 11" stroke={active ? '#ffffff' : '#FFF8E0'}
             strokeWidth="1.2" fill="none" strokeLinecap="round"/>
@@ -1075,13 +1135,13 @@ function BottomTabBar({ activeTab, setActiveTab }) {
     {
       id: 'reviews',
       label: 'Reviews',
-      activeColor: '#C17BDB',   // soft purple
+      activeColor: PLUM,   // soft purple
       icon: (active) => (
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
           {/* Star shape */}
           <path d="M12 2l2.9 5.8L21 8.9l-4.5 4.4 1.1 6.2L12 16.7l-5.6 2.8 1.1-6.2L3 8.9l6.1-.9z"
-            fill={active ? '#C17BDB' : '#DEB8EE'}
-            stroke={active ? '#9A5CB8' : '#C09ACF'}
+            fill={active ? PLUM : '#DEB8EE'}
+            stroke={active ? '#553566' : '#A888B8'}
             strokeWidth="0.5"/>
           {/* Inner star highlight */}
           <path d="M12 5l1.8 3.6L17.5 9l-2.8 2.7.7 3.9L12 14l-3.4 1.6.7-3.9L6.5 9l3.7-.4z"
@@ -1101,13 +1161,13 @@ function BottomTabBar({ activeTab, setActiveTab }) {
         right: 0,
         height: `calc(${TAB_BAR_H}px + ${SAFE_BOTTOM})`,
         background: CARD,
-        borderTop: `1px solid ${BORDER}`,
+        borderTop: `1.5px solid ${BORDER}`,
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-around',
-        paddingTop: '6px',
+        paddingTop: '4px',
         zIndex: 100,
-        boxShadow: '0 -2px 16px rgba(0,0,0,0.08)'
+        boxShadow: '0 -1px 0 rgba(42, 36, 28, 0.04)'
       }}
     >
       {tabs.map((tab) => {
@@ -1127,16 +1187,18 @@ function BottomTabBar({ activeTab, setActiveTab }) {
               background: 'none',
               border: 'none',
               cursor: 'pointer',
-              padding: '4px 20px',
+              minHeight: '48px',
+              padding: '6px 10px',
               fontFamily: 'inherit',
-              fontSize: '10px',
-              letterSpacing: '0.06em',
-              fontWeight: isActive ? 700 : 400,
+              fontSize: '11px',
+              letterSpacing: '0.04em',
+              fontWeight: 600,
+              lineHeight: 1.2,
               color: isActive ? tab.activeColor : MUTED,
               transition: 'color 0.15s',
               // Subtle active pill background
-              borderRadius: '12px',
-              backgroundColor: isActive ? `${tab.activeColor}18` : 'transparent'
+              borderRadius: RADIUS,
+              backgroundColor: isActive ? `color-mix(in srgb, ${tab.activeColor} 16%, transparent)` : 'transparent'
             }}
           >
             {tab.icon(isActive)}
@@ -1232,7 +1294,7 @@ function FeedbackForm({ type }) {
               Your email app should have opened with your {isTicket ? 'ticket' : 'suggestion'} pre-filled.
               Tap <strong>Send</strong> there to submit it.
             </p>
-            <p style={{ fontSize: '13px', color: MUTED, lineHeight: 1.5, maxWidth: '280px', opacity: 0.8 }}>
+            <p style={{ fontSize: '14px', color: MUTED, lineHeight: 1.5, maxWidth: '280px' }}>
               If your email app didn't open, email{' '}
               <a href="mailto:eunice@ejrosa.com" style={{ color: SAGE }}>eunice@ejrosa.com</a>
               {' '}directly with your {isTicket ? 'issue' : 'suggestion'}.
@@ -1311,7 +1373,7 @@ function FeedbackForm({ type }) {
           {config.buttonLabel}
         </button>
 
-        <p style={{ fontSize: '11px', color: MUTED, textAlign: 'center', marginTop: '12px', lineHeight: 1.5, opacity: 0.8 }}>
+        <p style={{ fontSize: '12px', color: MUTED, textAlign: 'center', marginTop: '12px', lineHeight: 1.5 }}>
           Tapping send will open your email app with your message pre-filled.
           You'll just need to tap Send there to submit.
         </p>
@@ -1340,7 +1402,7 @@ function StarRating({ rating, size = 18, interactive = false, onRate }) {
           onMouseLeave={() => interactive && setHovered(0)}
           style={{
             fontSize: `${size}px`,
-            color: star <= display ? '#C17BDB' : BORDER,
+            color: star <= display ? PLUM : BORDER,
             cursor: interactive ? 'pointer' : 'default',
             transition: 'color 0.1s',
             lineHeight: 1
@@ -1411,7 +1473,7 @@ function ReviewsView({ onStartOver }) {
           }}>
             <div style={{ fontSize: '48px' }}>★</div>
             <h2 style={{
-              fontFamily: 'Fraunces, Georgia, serif',
+              fontFamily: DISPLAY_FONT,
               fontSize: '24px',
               fontWeight: 500,
               fontStyle: 'italic',
@@ -1448,10 +1510,10 @@ function ReviewsView({ onStartOver }) {
           {avgRating && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{
-                fontFamily: 'Fraunces, Georgia, serif',
+                fontFamily: DISPLAY_FONT,
                 fontSize: '36px',
                 fontWeight: 500,
-                color: '#C17BDB',
+                color: PLUM,
                 lineHeight: 1
               }}>
                 {avgRating}
@@ -1472,7 +1534,7 @@ function ReviewsView({ onStartOver }) {
             onClick={() => setShowForm(true)}
             style={{
               ...styles.primaryBtn,
-              background: '#C17BDB',
+              background: PLUM,
               marginBottom: '24px',
               display: 'flex',
               alignItems: 'center',
@@ -1546,7 +1608,7 @@ function ReviewsView({ onStartOver }) {
               </button>
               <button
                 onClick={handleSubmit}
-                style={{ ...styles.primaryBtn, flex: 2, background: '#C17BDB' }}
+                style={{ ...styles.primaryBtn, flex: 2, background: PLUM }}
               >
                 Submit review
               </button>
@@ -1572,7 +1634,7 @@ function ReviewsView({ onStartOver }) {
           <div style={{
             textAlign: 'center', padding: '40px 0',
             color: MUTED, fontSize: '14px',
-            fontFamily: 'Fraunces, Georgia, serif',
+            fontFamily: DISPLAY_FONT,
             fontStyle: 'italic', lineHeight: 1.6
           }}>
             No reviews yet.<br/>Be the first to share your experience.
@@ -1600,7 +1662,7 @@ function ReviewsView({ onStartOver }) {
             </div>
             <p style={{
               fontSize: '14px', color: INK, lineHeight: 1.6,
-              margin: 0, fontFamily: 'Fraunces, Georgia, serif',
+              margin: 0, fontFamily: DISPLAY_FONT,
               fontStyle: 'italic'
             }}>
               "{r.comment}"
@@ -1810,7 +1872,8 @@ function FloatingTimer() {
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            padding: running ? '10px 16px' : '9px 15px',
+            minHeight: '44px',
+            padding: running ? '10px 16px' : '10px 16px',
             background: running ? INK : SAGE,
             border: `1.5px solid ${running ? INK : SAGE_DARK}`,
             borderRadius: '30px',
@@ -1891,8 +1954,9 @@ function FloatingTimer() {
               fontSize: '11px',
               color: MUTED,
               fontFamily: 'inherit',
-              padding: '2px 6px',
-              letterSpacing: '0.04em',
+              minHeight: '44px',
+              padding: '10px 8px',
+              letterSpacing: '0.02em',
               textDecoration: 'underline',
               textDecorationStyle: 'dotted',
               textUnderlineOffset: '3px',
@@ -1954,7 +2018,7 @@ function FloatingTimer() {
               }}>
                 <div>
                   <div style={{
-                    fontFamily: 'Fraunces, Georgia, serif',
+                    fontFamily: DISPLAY_FONT,
                     fontSize: '18px',
                     fontWeight: 500,
                     fontStyle: 'italic',
@@ -1994,7 +2058,7 @@ function FloatingTimer() {
                   color: MUTED,
                   fontSize: '14px',
                   fontStyle: 'italic',
-                  fontFamily: 'Fraunces, Georgia, serif'
+                  fontFamily: DISPLAY_FONT
                 }}>
                   No sessions recorded yet.
                 </div>
@@ -2038,7 +2102,7 @@ function FloatingTimer() {
                           fontWeight: 700,
                           color: SAGE,
                           fontVariantNumeric: 'tabular-nums',
-                          fontFamily: 'Fraunces, Georgia, serif',
+                          fontFamily: DISPLAY_FONT,
                           fontStyle: 'italic'
                         }}>
                           {formatDuration(s.duration)}
@@ -2047,13 +2111,15 @@ function FloatingTimer() {
                           onClick={() => deleteSession(s.id)}
                           style={{
                             background: 'none', border: 'none',
-                            color: BORDER, cursor: 'pointer',
-                            fontSize: '16px', padding: '2px 4px',
+                            color: MUTED, cursor: 'pointer',
+                            fontSize: '20px',
+                            width: '44px', height: '44px',
+                            padding: 0,
                             lineHeight: 1,
                             transition: 'color 0.15s'
                           }}
                           onMouseOver={e => e.currentTarget.style.color = ROSE}
-                          onMouseOut={e => e.currentTarget.style.color = BORDER}
+                          onMouseOut={e => e.currentTarget.style.color = MUTED}
                         >×</button>
                       </div>
                     </div>
@@ -2065,16 +2131,17 @@ function FloatingTimer() {
                       style={{
                         width: '100%',
                         marginTop: '20px',
-                        padding: '11px',
-                        background: 'none',
-                        border: `1px solid ${BORDER}`,
-                        borderRadius: '10px',
-                        color: MUTED,
+                        minHeight: '48px',
+                        padding: '12px',
+                        background: PAPER,
+                        border: `1.5px solid ${BORDER}`,
+                        borderRadius: RADIUS,
+                        color: INK,
                         cursor: 'pointer',
                         fontFamily: 'inherit',
-                        fontSize: '12px',
-                        letterSpacing: '0.06em',
-                        textTransform: 'uppercase'
+                        fontSize: '15px',
+                        fontWeight: 600,
+                        letterSpacing: '0.04em'
                       }}
                     >
                       Clear all sessions
@@ -2083,8 +2150,8 @@ function FloatingTimer() {
                     <div style={{
                       marginTop: '20px',
                       padding: '14px',
-                      background: '#FFF0EE',
-                      border: `1px solid ${ROSE}`,
+                      background: ERROR_BG,
+                      border: `1.5px solid ${ROSE}`,
                       borderRadius: '10px',
                       textAlign: 'center'
                     }}>
@@ -2101,14 +2168,16 @@ function FloatingTimer() {
                           onClick={() => setConfirmClear(false)}
                           style={{
                             flex: 1,
-                            padding: '9px',
-                            background: 'none',
-                            border: `1px solid ${BORDER}`,
-                            borderRadius: '8px',
-                            color: MUTED,
+                            minHeight: '44px',
+                            padding: '10px',
+                            background: PAPER,
+                            border: `1.5px solid ${BORDER}`,
+                            borderRadius: RADIUS,
+                            color: INK,
                             cursor: 'pointer',
                             fontFamily: 'inherit',
-                            fontSize: '13px'
+                            fontSize: '15px',
+                            fontWeight: 600
                           }}
                         >
                           Cancel
@@ -2117,14 +2186,15 @@ function FloatingTimer() {
                           onClick={clearAll}
                           style={{
                             flex: 1,
-                            padding: '9px',
+                            minHeight: '44px',
+                            padding: '10px',
                             background: ROSE,
                             border: 'none',
-                            borderRadius: '8px',
-                            color: '#fff',
+                            borderRadius: RADIUS,
+                            color: ON_COLOR,
                             cursor: 'pointer',
                             fontFamily: 'inherit',
-                            fontSize: '13px',
+                            fontSize: '15px',
                             fontWeight: 600
                           }}
                         >
@@ -2161,7 +2231,7 @@ function AppFooter() {
           paddingTop: '14px',
           borderTop: `1px solid ${BORDER}`,
           textAlign: 'center',
-          fontSize: '11px',
+          fontSize: '12px',
           color: MUTED,
           lineHeight: 1.5
         }}
@@ -2177,9 +2247,11 @@ function AppFooter() {
               border: 'none',
               padding: 0,
               font: 'inherit',
-              color: SAGE,
+              fontWeight: 600,
+              color: SAGE_DARK,
               cursor: 'pointer',
-              textDecoration: 'underline'
+              textDecoration: 'underline',
+              textUnderlineOffset: '2px'
             }}
           >
             About
@@ -2192,8 +2264,10 @@ function AppFooter() {
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
-                  color: SAGE,
-                  textDecoration: 'underline'
+                  color: SAGE_DARK,
+                  fontWeight: 600,
+                  textDecoration: 'underline',
+                  textUnderlineOffset: '2px'
                 }}
               >
                 Support this project
@@ -2278,14 +2352,16 @@ function AboutModal({ onClose }) {
           aria-label="Close"
           style={{
             position: 'absolute',
-            top: '14px',
-            right: '14px',
+            top: '8px',
+            right: '8px',
+            width: '44px',
+            height: '44px',
             background: 'none',
             border: 'none',
             fontSize: '24px',
             color: MUTED,
             cursor: 'pointer',
-            padding: '4px 10px',
+            padding: 0,
             lineHeight: 1
           }}
         >
@@ -2293,7 +2369,7 @@ function AboutModal({ onClose }) {
         </button>
 
         <h2 style={{
-          fontFamily: 'Fraunces, Georgia, serif',
+          fontFamily: DISPLAY_FONT,
           fontSize: '22px',
           fontWeight: 500,
           margin: '0 0 16px 0',
@@ -2445,7 +2521,8 @@ function AboutModal({ onClose }) {
                 fontSize: '14px',
                 fontWeight: 600,
                 color: INK,
-                padding: '4px 0'
+                minHeight: '44px',
+                padding: '10px 0'
               }}
             >
               <span>✦ What's New</span>
@@ -2490,14 +2567,14 @@ function AboutModal({ onClose }) {
                         fontSize: '13px',
                         fontWeight: 700,
                         color: SAGE,
-                        background: '#EDF1EA',
+                        background: WASH,
                         padding: '1px 7px',
                         borderRadius: '6px'
                       }}>
                         v{rel.version}
                       </span>
                       <span style={{
-                        fontFamily: 'Fraunces, Georgia, serif',
+                        fontFamily: DISPLAY_FONT,
                         fontSize: '14px',
                         fontStyle: 'italic',
                         color: INK,
@@ -2580,6 +2657,10 @@ export default function PioneerLetterWizard() {
     try { localStorage.setItem('pioneerLanguage', language); } catch {}
   }, [language]);
 
+  // Bottom tab bar — controls which screen is shown after the splash.
+  // Declared before the back-button effect, which reads it during render.
+  const [currentTab, setCurrentTab] = useState('home');
+
   // Android system back: leave a side tab, close drafts, or step back in
   // the wizard before exiting the app. iOS has no system back button.
   useEffect(() => {
@@ -2616,10 +2697,6 @@ export default function PioneerLetterWizard() {
       if (listener) listener.remove();
     };
   }, [showSplash, currentTab, drafts, step]);
-
-  // Bottom tab bar — controls which screen is shown after the splash.
-  // 'home' = the letter wizard, 'ticket' = bug report, 'suggest' = feature idea.
-  const [currentTab, setCurrentTab] = useState('home');
 
   const TOTAL_STEPS = 5;
 
@@ -3225,16 +3302,18 @@ function DraftsView({
                 onClick={() => handleSelectDraft(i)}
                 disabled={isLoading}
                 style={{
-                  padding: '8px 14px',
-                  fontSize: '13px',
-                  fontWeight: 500,
+                  minHeight: '44px',
+                  padding: '10px 16px',
+                  fontSize: '15px',
+                  fontWeight: 600,
                   fontFamily: 'inherit',
-                  background: active ? SAGE : 'transparent',
-                  color: active ? '#fff' : INK,
-                  border: active ? `1px solid ${SAGE}` : `1px solid ${BORDER}`,
-                  borderRadius: '8px',
+                  background: active ? SAGE : PAPER,
+                  color: active ? ON_COLOR : INK,
+                  border: active ? `1.5px solid ${SAGE}` : `1.5px solid ${BORDER}`,
+                  borderRadius: RADIUS,
                   cursor: isLoading ? 'wait' : 'pointer',
-                  opacity: isLoading ? 0.6 : 1
+                  opacity: isLoading ? 0.6 : 1,
+                  boxSizing: 'border-box'
                 }}
               >
                 {isLoading ? 'Refreshing…' : (labels[i] || `Draft ${i + 1}`)}
@@ -3248,14 +3327,15 @@ function DraftsView({
             title="Try a different version of this draft"
             style={{
               marginLeft: 'auto',
-              width: '34px',
-              height: '34px',
+              width: '44px',
+              height: '44px',
+              flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'transparent',
-              border: `1px solid ${BORDER}`,
-              borderRadius: '8px',
+              background: PAPER,
+              border: `1.5px solid ${BORDER}`,
+              borderRadius: RADIUS,
               cursor: refreshing !== null ? 'wait' : 'pointer',
               color: MUTED,
               opacity: refreshing !== null ? 0.5 : 1
@@ -3310,13 +3390,15 @@ function DraftsView({
                 setLetterDate(`${y}-${m}-${d}`);
               }}
               style={{
-                padding: '10px 14px',
-                fontSize: '13px',
+                minHeight: '48px',
+                padding: '12px 16px',
+                fontSize: '15px',
+                fontWeight: 600,
                 fontFamily: 'inherit',
                 color: INK,
-                background: 'transparent',
-                border: `1px solid ${BORDER}`,
-                borderRadius: '10px',
+                background: PAPER,
+                border: `1.5px solid ${BORDER}`,
+                borderRadius: RADIUS,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap'
               }}
@@ -3388,13 +3470,15 @@ function DraftsView({
                 key={opt.id}
                 onClick={() => setFontId(opt.id)}
                 style={{
+                  minHeight: '48px',
                   padding: '10px 12px',
-                  background: selected ? '#EFF2EB' : '#fff',
-                  border: selected ? `2px solid ${SAGE}` : `1px solid ${BORDER}`,
-                  borderRadius: '10px',
+                  background: selected ? WASH : PAPER,
+                  border: `2px solid ${selected ? SAGE : BORDER}`,
+                  borderRadius: RADIUS,
                   cursor: 'pointer',
                   textAlign: 'left',
-                  fontFamily: 'inherit'
+                  fontFamily: 'inherit',
+                  boxSizing: 'border-box'
                 }}
               >
                 {/* Label renders in the actual font so users see a live preview */}
@@ -3417,10 +3501,11 @@ function DraftsView({
                 key={opt.id}
                 onClick={() => setFontSize(opt.id)}
                 style={{
+                  minHeight: '48px',
                   padding: '10px 6px',
-                  background: selected ? '#EFF2EB' : '#fff',
-                  border: selected ? `2px solid ${SAGE}` : `1px solid ${BORDER}`,
-                  borderRadius: '10px',
+                  background: selected ? WASH : PAPER,
+                  border: `2px solid ${selected ? SAGE : BORDER}`,
+                  borderRadius: RADIUS,
                   cursor: 'pointer',
                   textAlign: 'center',
                   fontFamily: 'inherit'
@@ -3446,10 +3531,11 @@ function DraftsView({
                 key={opt.id}
                 onClick={() => setPaperSize(opt.id)}
                 style={{
+                  minHeight: '48px',
                   padding: '12px',
-                  background: selected ? '#EFF2EB' : '#fff',
-                  border: selected ? `2px solid ${SAGE}` : `1px solid ${BORDER}`,
-                  borderRadius: '10px',
+                  background: selected ? WASH : PAPER,
+                  border: `2px solid ${selected ? SAGE : BORDER}`,
+                  borderRadius: RADIUS,
                   cursor: 'pointer',
                   textAlign: 'left',
                   fontFamily: 'inherit'
@@ -3485,7 +3571,7 @@ function DraftsView({
               color: INK,
               background: 'transparent',
               border: `1px solid ${BORDER}`,
-              borderRadius: '12px',
+              borderRadius: RADIUS,
               cursor: sharing !== null ? 'wait' : 'pointer',
               opacity: sharing !== null ? 0.6 : 1
             }}
@@ -3787,10 +3873,11 @@ function StepLetterType({ letterType, setLetterType }) {
               key={opt.id}
               onClick={() => setLetterType(opt.id)}
               style={{
+                minHeight: '48px',
                 padding: '14px 16px',
-                background: selected ? '#EFF2EB' : '#fff',
-                border: selected ? `2px solid ${SAGE}` : `1px solid ${BORDER}`,
-                borderRadius: '12px',
+                background: selected ? WASH : PAPER,
+                border: `2px solid ${selected ? SAGE : BORDER}`,
+                borderRadius: RADIUS,
                 cursor: 'pointer',
                 textAlign: 'left',
                 fontFamily: 'inherit',
@@ -3971,9 +4058,9 @@ function StepSituation({ letterType, situation, setSituation, topic, setTopic })
       <button
         style={{
           ...styles.voiceBtn,
-          background: isListening ? '#FDECEA' : 'transparent',
-          borderColor: isListening ? '#E27A72' : BORDER,
-          color: isListening ? '#8E2A22' : INK
+          background: isListening ? ERROR_BG : PAPER,
+          borderColor: isListening ? ROSE : BORDER,
+          color: isListening ? ERROR_INK : INK
         }}
         onClick={handleVoice}
       >
@@ -3982,10 +4069,10 @@ function StepSituation({ letterType, situation, setSituation, topic, setTopic })
       </button>
       {voiceError && (
         <div style={{
-          fontSize: '13px',
-          color: '#8E2A22',
-          background: '#FDECEA',
-          border: '1px solid #E8C4B4',
+          fontSize: '14px',
+          color: ERROR_INK,
+          background: ERROR_BG,
+          border: `1.5px solid ${ERROR_BORDER}`,
           padding: '10px 12px',
           borderRadius: '8px',
           marginTop: '8px',
@@ -4088,9 +4175,8 @@ function StepSituation({ letterType, situation, setSituation, topic, setTopic })
             ))}
           </div>
           <div style={{
-            fontSize: '11px',
+            fontSize: '12px',
             color: MUTED,
-            opacity: 0.65,
             marginTop: '8px',
             textAlign: 'right'
           }}>
@@ -4110,10 +4196,12 @@ function StepSituation({ letterType, situation, setSituation, topic, setTopic })
               key={opt.id}
               onClick={() => setTopic(opt.id)}
               style={{
-                padding: '10px 12px',
-                background: selected ? '#EFF2EB' : '#fff',
-                border: selected ? `2px solid ${SAGE}` : `1px solid ${BORDER}`,
-                borderRadius: '10px',
+                minHeight: '48px',
+                padding: '12px',
+                background: selected ? WASH : PAPER,
+                border: `2px solid ${selected ? SAGE : BORDER}`,
+                borderRadius: RADIUS,
+                boxSizing: 'border-box',
                 cursor: 'pointer',
                 textAlign: 'left',
                 fontFamily: 'inherit'
@@ -4161,7 +4249,7 @@ function StepTone({ tone, setTone, recommended }) {
                       fontSize: '11px',
                       fontWeight: 500,
                       color: SAGE_DARK,
-                      background: '#EFF2EB',
+                      background: WASH,
                       padding: '2px 8px',
                       borderRadius: '6px',
                       letterSpacing: '0.02em'
@@ -4208,28 +4296,29 @@ function StepLength({ length, setLength }) {
 // ============================================================================
 
 function FontLink() {
-  // Injects the Fraunces font (main UI) and Playfair Display (splash wordmark) once.
-  // Fallbacks handle cases where they can't load.
-  // Also injects a small responsive stylesheet so the app feels phone-native
-  // (edge-to-edge, fills screen) on mobile, while still looking like a centered
-  // card on tablets and desktops.
+  // Fraunces, Playfair Display, and Source Sans 3 are bundled in main.jsx
+  // so the type loads offline inside the native shell. This stylesheet only
+  // handles focus, pressed states, and the desktop card.
   useEffect(() => {
-    if (!document.getElementById('pioneer-font')) {
-      const link = document.createElement('link');
-      link.id = 'pioneer-font';
-      link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap';
-      document.head.appendChild(link);
-    }
     if (!document.getElementById('pioneer-responsive')) {
       const style = document.createElement('style');
       style.id = 'pioneer-responsive';
       style.textContent = `
-        /* Prevent iOS from zooming in when the user taps an input — we already use 16px+ fonts */
-        html { -webkit-text-size-adjust: 100%; }
-        body { margin: 0; overscroll-behavior: none; }
+        html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+        body { margin: 0; overscroll-behavior: none; background: ${PARCHMENT}; }
+        button, input, textarea { -webkit-tap-highlight-color: transparent; }
+        button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+          outline: 2px solid ${SAGE_DARK};
+          outline-offset: 2px;
+        }
+        button:active:not(:disabled) { filter: brightness(0.96); }
+        @media (hover: hover) {
+          button:hover:not(:disabled) { filter: brightness(0.98); }
+        }
+        input:focus, textarea:focus {
+          box-shadow: 0 0 0 3px color-mix(in srgb, ${SAGE} 28%, transparent);
+        }
 
-        /* On tablet and desktop, restore the floating-card appearance. */
         @media (min-width: 520px) {
           .pioneer-outer {
             padding: 24px 16px !important;
@@ -4238,10 +4327,10 @@ function FontLink() {
           .pioneer-card {
             min-height: 620px !important;
             max-height: calc(100dvh - 48px);
-            border: 1px solid ${BORDER} !important;
+            border: 1.5px solid ${BORDER} !important;
             border-radius: 24px !important;
-            box-shadow: 0 2px 20px rgba(0,0,0,0.04) !important;
-            padding: 28px 24px 24px !important;
+            box-shadow: 0 8px 28px rgba(42, 36, 28, 0.06) !important;
+            padding: 28px 24px calc(${TAB_BAR_H}px + 16px) !important;
           }
         }
       `;
