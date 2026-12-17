@@ -7,6 +7,11 @@
 
 import { CLAUDE_MODEL } from './_lib/model.js';
 import { applyCors } from './_lib/cors.js';
+import {
+  letterTextFromMessage,
+  splitLetterVariants,
+  summarizeClaudeMessage,
+} from './_lib/letter-response.js';
 
 // ============================================================================
 // LANGUAGE CONFIG
@@ -143,11 +148,21 @@ export default async function handler(req, res) {
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
+        // Sonnet 5.5 thinking controls (between_tools, output_config.effort)
+        // are documented against this API version.
+        'anthropic-version': '2026-10-21',
       },
       body: JSON.stringify({
         model: CLAUDE_MODEL,
-        max_tokens: 1000,
+        // Three drafts are about 1,000–2,000 tokens. Sonnet 5.5 also spends
+        // output tokens on up-front thinking unless it is turned off, and
+        // those tokens share this budget. 1,000 was enough for Sonnet 4.5
+        // (no thinking) and comes back with no text block on Sonnet 5.5.
+        max_tokens: 4096,
+        // No tools in this request, so between_tools means "do not think
+        // before the letter." thinking.type "disabled" is a 400 on this model.
+        thinking: { type: 'between_tools' },
+        output_config: { effort: 'medium' },
         system: systemPrompt,
         messages: [{ role: 'user', content: userMessage }],
       }),
@@ -160,17 +175,16 @@ export default async function handler(req, res) {
     }
 
     const data = await response.json();
-    const text = data.content
-      .filter((b) => b.type === 'text')
-      .map((b) => b.text)
-      .join('\n');
+    const variants = splitLetterVariants(letterTextFromMessage(data));
+    const summary = summarizeClaudeMessage(data);
 
-    const variants = text
-      .split(/\n-{3,}\n/)
-      .map((v) => v.trim())
-      .filter(Boolean);
+    if (!variants.length) {
+      console.error('Claude returned no letter text', summary);
+      return res.status(500).json({ error: 'Could not generate letter. Please try again.' });
+    }
 
-    return res.status(200).json({ variants: variants.length ? variants : [text] });
+    console.log('Letter generated', { ...summary, variants: variants.length });
+    return res.status(200).json({ variants });
   } catch (err) {
     console.error('Handler error:', err);
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
