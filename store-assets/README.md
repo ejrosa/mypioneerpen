@@ -31,27 +31,13 @@ These are mockups of a store search result. They are not official Apple or Googl
 
 ## Phone screenshots to upload
 
-Captured from the polished app. No caption overlays, so the real UI is what a reviewer sees.
+The files to upload are the captures of the current light theme in `app-store/screenshots/` and `play/screenshots/`. They were taken from the built app, with the letter API mocked so the drafts are sample text. The dark, navy, and sage pictures under `mockups/` are concept art. Do not upload those as store screenshots.
 
-iPhone 6.9-inch, 1320×2868. App Store Connect → the version → App Previews and Screenshots → iPhone 6.9" Display. Upload in this order:
+The older files under `screenshots/ios/` and `screenshots/android/` are a previous capture. Use the new folders instead.
 
-1. `screenshots/ios/01-splash.png`
-2. `screenshots/ios/02-write.png`
-3. `screenshots/ios/03-drafts.png`
-4. `screenshots/ios/04-tickets.png`
-5. `screenshots/ios/05-ideas.png`
-6. `screenshots/ios/06-reviews.png`
+iPhone 6.9-inch, 1320×2868, and iPad 13-inch, 2064×2752 (the Xcode target includes iPad). See `app-store/metadata.md`.
 
-If Connect also asks for a smaller iPhone size, take that set from a device or simulator. These six do not replace that slot.
-
-Android phone, 1080×2400. Play Console → Main store listing → Phone screenshots. Upload in this order:
-
-1. `screenshots/android/01-splash.png`
-2. `screenshots/android/02-write.png`
-3. `screenshots/android/03-drafts.png`
-4. `screenshots/android/04-tickets.png`
-5. `screenshots/android/05-ideas.png`
-6. `screenshots/android/06-reviews.png`
+Play phone screenshots are 1080×1920. See `play/listing.md`. The feature graphic is still `play-feature-graphic-1024x500.png`.
 
 ## UI mockups (not for the stores)
 
