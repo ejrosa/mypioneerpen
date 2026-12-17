@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "1.7",
+      "date": "2026-12-17",
+      "title": "Drafts are letters again",
+      "changes": [
+        "Fixed blank drafts. The current writing model was using the whole reply budget before it wrote the letter"
+      ]
+    },
+    {
       "version": "1.6",
       "date": "2026-12-17",
       "title": "Drafts write again",
