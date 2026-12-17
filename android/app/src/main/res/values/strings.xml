@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PioneerPen</string>
+    <string name="title_activity_main">PioneerPen</string>
+    <string name="package_name">com.ejrosamedia.pioneerpen</string>
+    <string name="custom_url_scheme">com.ejrosamedia.pioneerpen</string>
+</resources>

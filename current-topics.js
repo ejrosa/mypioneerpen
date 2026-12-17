@@ -8,6 +8,8 @@
 // runs at most once per day regardless of how many users visit. This keeps
 // API costs minimal while keeping topics fresh.
 
+import { CLAUDE_MODEL } from './api/_lib/model.js';
+
 const TOPICS_SYSTEM_PROMPT = `You are helping a letter-writing app suggest timely, relevant topics.
 
 Search current global news to find 5 human-interest situations that might inspire someone to write a thoughtful personal letter to a neighbor or acquaintance. Focus on:
@@ -55,7 +57,7 @@ export default async function handler(req, res) {
         'anthropic-beta': 'interleaved-thinking-2025-05-14'
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: CLAUDE_MODEL,
         max_tokens: 1000,
         system: TOPICS_SYSTEM_PROMPT,
         tools: [{ type: 'web_search_20250305', name: 'web_search' }],
