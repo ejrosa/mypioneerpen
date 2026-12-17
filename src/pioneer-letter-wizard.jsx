@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { apiUrl, hapticLight, hapticSuccess, isNativeApp, prepareVoiceInput, sharePdfFile } from './platform.js';
 
 // ============================================================================
 // CONFIG — edit these to change the app's behavior without touching UI code
@@ -195,7 +196,7 @@ Return three variants labeled "Warm," "Brief," and "Thoughtful." Separate with a
 async function generateLetters({ letterType, name, situation, topic, tone, length, language }) {
   // Calls our own serverless function at /api/generate-letter, which proxies
   // to Claude with the API key kept server-side. The browser never sees the key.
-  const response = await fetch('/api/generate-letter', {
+  const response = await fetch(apiUrl('/api/generate-letter'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ letterType, name, situation, topic, tone, length, language: language || 'en' })
@@ -240,6 +241,14 @@ const FORMSPREE_SUGGESTIONS_ID = 'YOUR_SUGGESTIONS_FORM_ID'; // <-- replace this
 // hides under the tab bar on any screen.
 const TAB_BAR_H = 62;
 
+// iOS reports the notch and home indicator through env(safe-area-inset-*).
+// The Android WebView does not, so Capacitor writes the same insets as
+// --safe-area-inset-* on the document. Prefer the variable, then env().
+const SAFE_TOP = 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))';
+const SAFE_RIGHT = 'var(--safe-area-inset-right, env(safe-area-inset-right, 0px))';
+const SAFE_BOTTOM = 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))';
+const SAFE_LEFT = 'var(--safe-area-inset-left, env(safe-area-inset-left, 0px))';
+
 const styles = {
   outer: {
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
@@ -247,8 +256,8 @@ const styles = {
     color: INK,
     // Fill the entire viewport on phones, including the safe-area insets
     // so content doesn't hide behind iPhone notches or Android gesture bars.
-    minHeight: '100vh',
-    minHeight: '100dvh',  // 'dvh' = dynamic viewport height, accounts for mobile browser chrome
+    // dvh tracks the visible viewport when the mobile browser chrome shows and hides.
+    minHeight: '100dvh',
     padding: 0,
     display: 'flex',
     justifyContent: 'center',
@@ -266,11 +275,10 @@ const styles = {
     boxShadow: 'none',
     // Safe-area padding for iPhone notches and home indicators,
     // plus comfortable reading padding on all sides.
-    padding: 'max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left))',
+    padding: `max(24px, ${SAFE_TOP}) max(20px, ${SAFE_RIGHT}) max(20px, ${SAFE_BOTTOM}) max(20px, ${SAFE_LEFT})`,
     display: 'flex',
     flexDirection: 'column',
     // Fill the screen height on mobile so buttons are always reachable at the bottom.
-    minHeight: '100vh',
     minHeight: '100dvh',
     boxSizing: 'border-box'
   },
@@ -501,7 +509,9 @@ function InstallPrompt() {
                     || window.navigator.standalone === true;
 
   // Don't show if: already installed, already dismissed, or no install path available.
-  if (isStandalone || dismissed) return null;
+  // The native app is already installed. The iOS user agent would otherwise
+  // show the Safari "Add to Home Screen" instructions inside the shell.
+  if (isNativeApp() || isStandalone || dismissed) return null;
   if (!deferredPrompt && !isIosSafari) return null;
 
   const handleInstall = async () => {
@@ -672,6 +682,7 @@ function SplashScreen({ onContinue, language, setLanguage }) {
   const handleDismiss = () => {
     if (leaving) return;
     setLeaving(true);
+    hapticLight();
     // Give the fade-out animation time before swapping to wizard
     setTimeout(() => onContinue(), 420);
   };
@@ -720,7 +731,7 @@ function SplashScreen({ onContinue, language, setLanguage }) {
           justifyContent: 'center',
           zIndex: 9999,
           overflow: 'hidden',
-          padding: 'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+          padding: `${SAFE_TOP} ${SAFE_RIGHT} ${SAFE_BOTTOM} ${SAFE_LEFT}`
         }}
       >
         {/* Skip link, top-right */}
@@ -728,8 +739,8 @@ function SplashScreen({ onContinue, language, setLanguage }) {
           onClick={handleDismiss}
           style={{
             position: 'absolute',
-            top: 'calc(env(safe-area-inset-top) + 20px)',
-            right: 'calc(env(safe-area-inset-right) + 20px)',
+            top: `calc(${SAFE_TOP} + 20px)`,
+            right: `calc(${SAFE_RIGHT} + 20px)`,
             background: 'none',
             border: 'none',
             color: MUTED,
@@ -943,7 +954,7 @@ function SplashScreen({ onContinue, language, setLanguage }) {
         {/* Footer attribution — fades in with button */}
         <div style={{
           position: 'absolute',
-          bottom: 'calc(env(safe-area-inset-bottom) + 32px)',
+          bottom: `calc(${SAFE_BOTTOM} + 32px)`,
           left: 0,
           right: 0,
           textAlign: 'center',
@@ -1088,7 +1099,7 @@ function BottomTabBar({ activeTab, setActiveTab }) {
         bottom: 0,
         left: 0,
         right: 0,
-        height: `calc(${TAB_BAR_H}px + env(safe-area-inset-bottom))`,
+        height: `calc(${TAB_BAR_H}px + ${SAFE_BOTTOM})`,
         background: CARD,
         borderTop: `1px solid ${BORDER}`,
         display: 'flex',
@@ -1104,7 +1115,10 @@ function BottomTabBar({ activeTab, setActiveTab }) {
         return (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              if (tab.id !== activeTab) hapticLight();
+              setActiveTab(tab.id);
+            }}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -1690,6 +1704,7 @@ function FloatingTimer() {
     setStartTime(now);
     setRunning(true);
     setElapsed(0);
+    hapticLight();
     try { localStorage.setItem('pioneerTimerStart', String(now)); } catch {}
   };
 
@@ -1709,6 +1724,7 @@ function FloatingTimer() {
     setStartTime(null);
     setElapsed(0);
     showToast(`${formatDuration(duration)} logged`);
+    hapticSuccess();
     try {
       localStorage.removeItem('pioneerTimerStart');
       localStorage.setItem('pioneerSessions', JSON.stringify(updated));
@@ -1729,7 +1745,7 @@ function FloatingTimer() {
     try { localStorage.removeItem('pioneerSessions'); } catch {}
   };
 
-  const fabBottom = `calc(${TAB_BAR_H}px + env(safe-area-inset-bottom) + 14px)`;
+  const fabBottom = `calc(${TAB_BAR_H}px + ${SAFE_BOTTOM} + 14px)`;
 
   return (
     <>
@@ -1753,7 +1769,7 @@ function FloatingTimer() {
           className="no-print"
           style={{
             position: 'fixed',
-            top: `calc(env(safe-area-inset-top) + 80px)`,
+            top: `calc(${SAFE_TOP} + 80px)`,
             left: '14px',
             background: CARD,
             border: `1px solid ${BORDER}`,
@@ -1778,7 +1794,7 @@ function FloatingTimer() {
         className="no-print"
         style={{
           position: 'fixed',
-          top: `calc(env(safe-area-inset-top) + 14px)`,
+          top: `calc(${SAFE_TOP} + 14px)`,
           left: '14px',
           zIndex: 200,
           display: 'flex',
@@ -1914,7 +1930,7 @@ function FloatingTimer() {
               display: 'flex',
               flexDirection: 'column',
               boxShadow: '0 -4px 30px rgba(28,27,23,0.12)',
-              paddingBottom: 'env(safe-area-inset-bottom)'
+              paddingBottom: SAFE_BOTTOM
             }}
           >
             {/* Handle bar */}
@@ -2315,6 +2331,14 @@ function AboutModal({ onClose }) {
             saved only on this device, along with your language, paper and
             font choices.
           </p>
+          <p style={{ margin: '0 0 14px 0' }}>
+            <a
+              href="/privacy.html"
+              style={{ color: SAGE, textDecoration: 'underline' }}
+            >
+              Read the privacy policy
+            </a>
+          </p>
 
           <h3 style={{
             fontSize: '14px',
@@ -2556,6 +2580,43 @@ export default function PioneerLetterWizard() {
     try { localStorage.setItem('pioneerLanguage', language); } catch {}
   }, [language]);
 
+  // Android system back: leave a side tab, close drafts, or step back in
+  // the wizard before exiting the app. iOS has no system back button.
+  useEffect(() => {
+    if (!isNativeApp()) return undefined;
+    let removed = false;
+    let listener;
+    (async () => {
+      try {
+        const { App } = await import('@capacitor/app');
+        if (removed) return;
+        listener = await App.addListener('backButton', () => {
+          if (showSplash) return;
+          if (currentTab !== 'home') {
+            setCurrentTab('home');
+            return;
+          }
+          if (drafts) {
+            setDrafts(null);
+            return;
+          }
+          if (step > 0) {
+            setError(null);
+            setStep((s) => Math.max(0, s - 1));
+            return;
+          }
+          App.exitApp();
+        });
+      } catch (err) {
+        console.warn('Back button listener skipped:', err);
+      }
+    })();
+    return () => {
+      removed = true;
+      if (listener) listener.remove();
+    };
+  }, [showSplash, currentTab, drafts, step]);
+
   // Bottom tab bar — controls which screen is shown after the splash.
   // 'home' = the letter wizard, 'ticket' = bug report, 'suggest' = feature idea.
   const [currentTab, setCurrentTab] = useState('home');
@@ -2596,6 +2657,7 @@ export default function PioneerLetterWizard() {
     try {
       const variants = await generateLetters({ letterType, name, situation, topic, tone, length, language });
       setDrafts(variants);
+      hapticSuccess();
     } catch (e) {
       setError("Couldn't reach the writing assistant. Check your connection and try again.");
     } finally {
@@ -2892,6 +2954,9 @@ function DraftsView({
   // Resolve the active font stack from the selected id.
   const activeFontStack = (FONT_OPTIONS.find((f) => f.id === fontId) || FONT_OPTIONS[0]).stack;
 
+  const [sharing, setSharing] = useState(null);
+  const nativeApp = isNativeApp();
+
   // Date settings. includeDate toggles whether a date prints at the top
   // of the letter. letterDate is stored as YYYY-MM-DD so the native date
   // input can read/write it directly. It defaults to today.
@@ -3072,16 +3137,66 @@ function DraftsView({
     }
   };
 
-  const handlePrintLetter = () => {
-    openPrintWindow('letter');
+  const handlePrintLetter = async () => {
+    if (!nativeApp) {
+      openPrintWindow('letter');
+      return;
+    }
+    setSharing('letter');
+    try {
+      const greeting = editorRecipientName ? `Dear ${editorRecipientName},` : 'Hello,';
+      const { buildLetterPdf } = await import('./letter-pdf.js');
+      const base64 = buildLetterPdf({
+        paperSize,
+        fontId,
+        fontSizePt: fontSize,
+        date: formattedDate,
+        greeting,
+        body: letterBody,
+      });
+      await sharePdfFile({
+        filename: 'PioneerPen-letter.pdf',
+        base64,
+        title: 'PioneerPen letter',
+      });
+      hapticSuccess();
+    } catch (err) {
+      console.error('Share letter failed:', err);
+      alert('Could not open the share sheet. Please try again.');
+    } finally {
+      setSharing(null);
+    }
   };
 
-  const handlePrintEnvelope = () => {
+  const handlePrintEnvelope = async () => {
     if (!recipientAddress.trim()) {
       alert('Please add the recipient\'s address first.');
       return;
     }
-    openPrintWindow('envelope');
+    if (!nativeApp) {
+      openPrintWindow('envelope');
+      return;
+    }
+    setSharing('envelope');
+    try {
+      const { buildEnvelopePdf } = await import('./letter-pdf.js');
+      const base64 = buildEnvelopePdf({
+        paperSize,
+        returnAddress,
+        recipientAddress,
+      });
+      await sharePdfFile({
+        filename: 'PioneerPen-envelope.pdf',
+        base64,
+        title: 'PioneerPen envelope',
+      });
+      hapticSuccess();
+    } catch (err) {
+      console.error('Share envelope failed:', err);
+      alert('Could not open the share sheet. Please try again.');
+    } finally {
+      setSharing(null);
+    }
   };
 
   return (
@@ -3094,7 +3209,9 @@ function DraftsView({
       <div className="no-print pioneer-card" style={{ ...styles.phone, minHeight: 'auto', maxWidth: '560px' }}>
         <h1 style={styles.heading}>Your drafts</h1>
         <div style={{ fontSize: '14px', color: MUTED, marginBottom: '18px' }}>
-          Pick a draft, edit it if you like, then print or make an envelope.
+          {nativeApp
+            ? 'Pick a draft, edit it if you like, then share a PDF or make an envelope.'
+            : 'Pick a draft, edit it if you like, then print or make an envelope.'}
         </div>
 
         {/* Tabs for the three variants, with a "refresh this one" button on the right */}
@@ -3347,13 +3464,19 @@ function DraftsView({
 
         {/* Action buttons */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-          <button onClick={handlePrintLetter} style={{ ...styles.primaryBtn, flex: 'none' }}>
+          <button
+            onClick={handlePrintLetter}
+            disabled={sharing !== null}
+            style={{ ...styles.primaryBtn, flex: 'none', opacity: sharing !== null ? 0.6 : 1 }}
+          >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-              <PrinterIcon /> Print letter
+              {nativeApp ? <ShareIcon /> : <PrinterIcon />}
+              {sharing === 'letter' ? 'Preparing…' : (nativeApp ? 'Share letter' : 'Print letter')}
             </span>
           </button>
           <button
             onClick={handlePrintEnvelope}
+            disabled={sharing !== null}
             style={{
               padding: '16px',
               fontSize: '16px',
@@ -3363,11 +3486,13 @@ function DraftsView({
               background: 'transparent',
               border: `1px solid ${BORDER}`,
               borderRadius: '12px',
-              cursor: 'pointer'
+              cursor: sharing !== null ? 'wait' : 'pointer',
+              opacity: sharing !== null ? 0.6 : 1
             }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-              <EnvelopeIcon /> Print envelope
+              <EnvelopeIcon />
+              {sharing === 'envelope' ? 'Preparing…' : (nativeApp ? 'Share envelope' : 'Print envelope')}
             </span>
           </button>
         </div>
@@ -3405,13 +3530,17 @@ function DraftsView({
 
         <div style={{ fontSize: '12px', color: MUTED, marginTop: '16px', lineHeight: 1.5, textAlign: 'center' }}>
           {paperSize === 'a4'
-            ? 'Letters print on A4 (210 × 297 mm) and fold into thirds for a DL envelope.'
-            : 'Letters print on US Letter (8.5 × 11 in) and fold into thirds for a #10 envelope.'}
+            ? 'Letters use A4 (210 × 297 mm) and fold into thirds for a DL envelope.'
+            : 'Letters use US Letter (8.5 × 11 in) and fold into thirds for a #10 envelope.'}
           <br />
-          Choose "Save as PDF" in the print dialog to keep a digital copy.
+          {nativeApp
+            ? 'Share opens the system sheet so you can save the PDF, print with AirPrint, or send it.'
+            : 'Choose "Save as PDF" in the print dialog to keep a digital copy.'}
           <br />
           <span style={{ fontSize: '11px' }}>
-            If your printout shows a URL or date, uncheck "Headers and footers" in the print dialog.
+            {nativeApp
+              ? 'The PDF uses a standard serif or sans font closest to the one you picked on screen.'
+              : 'If your printout shows a URL or date, uncheck "Headers and footers" in the print dialog.'}
           </span>
         </div>
 
@@ -3728,7 +3857,7 @@ function StepSituation({ letterType, situation, setSituation, topic, setTopic })
   const [newsTopics, setNewsTopics] = useState(null); // null = loading, [] = failed, [...] = loaded
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/current-topics')
+    fetch(apiUrl('/api/current-topics'))
       .then((r) => r.ok ? r.json() : Promise.reject(r.status))
       .then((data) => { if (!cancelled) setNewsTopics(data.topics || []); })
       .catch(() => { if (!cancelled) setNewsTopics([]); });
@@ -3750,13 +3879,21 @@ function StepSituation({ letterType, situation, setSituation, topic, setTopic })
   //  - Not listening: start a new recognition session.
   //  - Already listening: stop the active session.
   // All error paths surface a visible message so the user is never left guessing.
-  const handleVoice = () => {
+  const handleVoice = async () => {
     setVoiceError(null);
 
     // If already listening, tapping stops it.
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
       return;
+    }
+
+    if (isNativeApp()) {
+      const allowed = await prepareVoiceInput();
+      if (!allowed) {
+        setVoiceError('Microphone access was blocked. Allow the microphone for PioneerPen in Settings, or type instead.');
+        return;
+      }
     }
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -4135,6 +4272,18 @@ function MicIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="2" width="6" height="13" rx="3" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+      <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
     </svg>
   );
 }

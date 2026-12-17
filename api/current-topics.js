@@ -6,8 +6,15 @@
 // requiring a live web search on every request.
 // Response is cached at Vercel's CDN edge for 24 hours.
 
+import { CLAUDE_MODEL } from './_lib/model.js';
+import { applyCors } from './_lib/cors.js';
+
 export default async function handler(req, res) {
-  if (req.method !== 'GET') {
+  // Public, cacheable response. `*` keeps the CDN copy usable from the
+  // native app as well as the website. No user content is in this payload.
+  if (applyCors(req, res, { publicGet: true })) return;
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
@@ -25,7 +32,7 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: CLAUDE_MODEL,
         max_tokens: 800,
         messages: [
           {

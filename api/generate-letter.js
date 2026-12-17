@@ -5,6 +5,9 @@
 // This file lives at the project root in the /api folder — Vercel
 // auto-discovers it and serves it at /api/generate-letter.
 
+import { CLAUDE_MODEL } from './_lib/model.js';
+import { applyCors } from './_lib/cors.js';
+
 // ============================================================================
 // LANGUAGE CONFIG
 // To add a new language:
@@ -105,12 +108,14 @@ OUTPUT FORMAT
 Return three variants labeled "Warm," "Brief," and "Thoughtful." Separate with a line of three dashes (---). No preamble, no explanation.`;
 
 export default async function handler(req, res) {
+  if (applyCors(req, res)) return;
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { letterType, name, situation, topic, tone, length, language } = req.body;
+    const { letterType, name, situation, topic, tone, length, language } = req.body || {};
 
     if (!letterType || !tone || !length) {
       return res.status(400).json({ error: 'Missing required fields' });
@@ -141,7 +146,7 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: CLAUDE_MODEL,
         max_tokens: 1000,
         system: systemPrompt,
         messages: [{ role: 'user', content: userMessage }],

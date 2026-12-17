@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.6",
+      "date": "2026-12-17",
+      "title": "Drafts write again",
+      "changes": [
+        "Letter and topic generation uses the current writing model after the previous one was retired",
+        "Added a privacy policy describing exactly what is sent when you draft a letter"
+      ]
+    },
+    {
       "version": "1.5",
       "date": "2026-06-01",
       "title": "Tagalog letters",
