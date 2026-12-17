@@ -91,10 +91,10 @@ Icons and splash screens are generated from `assets/icon.svg` (the PWA pen on a 
 
 ```bash
 npx @capacitor/assets generate --ios --android \
-  --iconBackgroundColor '#F8F2E6' \
-  --iconBackgroundColorDark '#F8F2E6' \
-  --splashBackgroundColor '#F8F2E6' \
-  --splashBackgroundColorDark '#F8F2E6' \
+  --iconBackgroundColor '#F4EFE4' \
+  --iconBackgroundColorDark '#F4EFE4' \
+  --splashBackgroundColor '#F4EFE4' \
+  --splashBackgroundColorDark '#F4EFE4' \
   --logoSplashScale 0.42
 ```
 

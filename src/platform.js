@@ -25,7 +25,7 @@ export async function initNativeShell() {
     await StatusBar.setOverlaysWebView({ overlay: true });
     await StatusBar.setStyle({ style: Style.Dark });
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: '#F8F2E6' });
+      await StatusBar.setBackgroundColor({ color: '#F4EFE4' });
     }
   } catch (err) {
     console.warn('Status bar setup skipped:', err);
