@@ -1,6 +1,14 @@
 {
   "releases": [
     {
+      "version": "1.8",
+      "date": "2026-12-17",
+      "title": "Report a draft",
+      "changes": [
+        "Report this draft opens your email with the letter and the details you entered, so you can flag a draft that is wrong or offensive"
+      ]
+    },
+    {
       "version": "1.7",
       "date": "2026-12-17",
       "title": "Drafts are letters again",

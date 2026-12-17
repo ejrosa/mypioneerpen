@@ -251,6 +251,9 @@ const RADIUS_LG = 'var(--pp-radius-lg, 14px)';
 // or set to null to hide the Support link everywhere.
 const PAYPAL_URL = 'https://paypal.me/ejrosa';
 
+// Same address as public/privacy.html and public/support.html.
+const DEVELOPER_EMAIL = 'eunice@ejrosa.com';
+
 // Formspree form IDs — create free forms at formspree.io (2 minutes to set up).
 // Steps: go to formspree.io → New Form → copy the ID from the URL or embed code.
 // The ID looks like: xdknpwqv (short alphanumeric string).
@@ -3356,9 +3359,43 @@ function DraftsView({
             fontFamily: activeFontStack,
             fontSize: `${fontSize + 1}pt`,  /* +1pt on screen — screen reads slightly smaller than print */
             lineHeight: 1.6,
-            marginBottom: '16px'
+            marginBottom: '8px'
           }}
         />
+        <button
+          type="button"
+          onClick={() => {
+            const variant = labels[selectedIndex] || `Draft ${selectedIndex + 1}`;
+            const subject = encodeURIComponent('PioneerPen draft report');
+            const body = encodeURIComponent(
+              'I want to report this generated draft.\n\n' +
+              `Variant: ${variant}\n` +
+              `Letter type: ${letterType}\n` +
+              `Recipient name: ${name || '(not specified)'}\n` +
+              `Situation: ${situation || '(not specified)'}\n` +
+              `Topic: ${topic || 'none'}\n` +
+              `Tone: ${tone}\n` +
+              `Length: ${length}\n` +
+              `Language: ${language || 'en'}\n\n` +
+              `Draft:\n${letterBody}\n`
+            );
+            window.location.href = `mailto:${DEVELOPER_EMAIL}?subject=${subject}&body=${body}`;
+          }}
+          style={{
+            alignSelf: 'flex-start',
+            margin: '0 0 16px',
+            padding: '6px 0',
+            background: 'transparent',
+            border: 'none',
+            color: MUTED,
+            fontSize: '13px',
+            fontFamily: 'inherit',
+            textDecoration: 'underline',
+            cursor: 'pointer'
+          }}
+        >
+          Report this draft
+        </button>
 
         {/* Date — on/off toggle plus a date picker, defaults to today */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
