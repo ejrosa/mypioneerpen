@@ -10,7 +10,8 @@ import {
   verifySignedToken,
 } from './unlock-token.js';
 import { handleIssue, handleRedeem, handleStatus } from './premium-handlers.js';
-import { ISSUE_RATE_LIMIT, resetMemoryStore } from './unlock-store.js';
+import { ISSUE_RATE_LIMIT, REDEEM_FAIL_LIMIT, resetMemoryStore } from './unlock-store.js';
+import { BACKUP_CODE_TTL_SECONDS } from './unlock-token.js';
 import { verifyApplePremium } from './apple-premium.js';
 import { verifyGooglePremium } from './google-premium.js';
 
@@ -120,9 +121,10 @@ test('issue, redeem, and single-use link pass without an issue secret', async ()
   assert.equal(status.body.premium, true);
 });
 
-test('a backup code unlocks at most three browsers', async () => {
+test('a backup code unlocks only the first browser and expires after 30 minutes', async () => {
   resetMemoryStore();
   const issueRes = mockRes();
+  const premExp = Date.now() + 10 * 86400000;
   await handleIssue(
     {
       method: 'POST',
@@ -135,38 +137,56 @@ test('a backup code unlocks at most three browsers', async () => {
     issueRes,
     env(),
     {
-      verifyGooglePremium: async () => ({ ok: true, premExp: Date.now() + 10 * 86400000, source: 'google' }),
+      verifyGooglePremium: async () => ({ ok: true, premExp, source: 'google' }),
     }
   );
   assert.equal(issueRes.statusCode, 200);
   assert.match(issueRes.body.code, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
   assert.equal(issueRes.body.maxBrowsers, BACKUP_BROWSER_LIMIT);
+  assert.equal(issueRes.body.expiresInSeconds, BACKUP_CODE_TTL_SECONDS);
 
-  for (const id of ['browser-a', 'browser-b', 'browser-c']) {
-    const res = mockRes();
-    await handleRedeem(
-      { method: 'POST', headers: {}, body: { code: issueRes.body.code, browserId: id } },
-      res,
-      env()
-    );
-    assert.equal(res.statusCode, 200, id);
-  }
-
-  const fourth = mockRes();
-  await handleRedeem(
-    { method: 'POST', headers: {}, body: { code: issueRes.body.code, browserId: 'browser-d' } },
-    fourth,
-    env()
-  );
-  assert.equal(fourth.statusCode, 403);
-
-  const again = mockRes();
+  const first = mockRes();
   await handleRedeem(
     { method: 'POST', headers: {}, body: { code: issueRes.body.code, browserId: 'browser-a' } },
-    again,
+    first,
     env()
   );
-  assert.equal(again.statusCode, 200);
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.body.premExp, premExp);
+
+  const same = mockRes();
+  await handleRedeem(
+    { method: 'POST', headers: {}, body: { code: issueRes.body.code, browserId: 'browser-a' } },
+    same,
+    env()
+  );
+  assert.equal(same.statusCode, 200);
+
+  const other = mockRes();
+  await handleRedeem(
+    { method: 'POST', headers: {}, body: { code: issueRes.body.code, browserId: 'browser-b' } },
+    other,
+    env()
+  );
+  assert.equal(other.statusCode, 403);
+  assert.match(other.body.error, /another browser/);
+
+  const expiredIssue = mockRes();
+  const issuedAt = Date.now();
+  await handleIssue(
+    { method: 'POST', headers: {}, body: { kind: 'backup', appleTransactionId: '1001' } },
+    expiredIssue,
+    env(),
+    { ...appleOk, now: issuedAt }
+  );
+  const expired = mockRes();
+  await handleRedeem(
+    { method: 'POST', headers: {}, body: { code: expiredIssue.body.code, browserId: 'browser-c' } },
+    expired,
+    env(),
+    { now: issuedAt + BACKUP_CODE_TTL_SECONDS * 1000 + 1 }
+  );
+  assert.equal(expired.statusCode, 403);
 });
 
 test('production backup codes fail closed without durable storage', async () => {
@@ -214,6 +234,34 @@ test('issue rejects missing, trial, and invalid store proof', async () => {
     { verifyApplePremium: async () => ({ ok: false, status: 403, error: 'Transaction is not As You Go Premium' }) }
   );
   assert.equal(invalid.statusCode, 403);
+});
+
+test('wrong backup-code attempts are limited', async () => {
+  resetMemoryStore();
+  for (let i = 0; i < REDEEM_FAIL_LIMIT; i += 1) {
+    const res = mockRes();
+    await handleRedeem(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.10' },
+        body: { code: 'ZZZZ-ZZZZ', browserId: 'guesser' },
+      },
+      res,
+      env()
+    );
+    assert.equal(res.statusCode, 403);
+  }
+  const blocked = mockRes();
+  await handleRedeem(
+    {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.10' },
+      body: { code: 'ZZZZ-ZZZZ', browserId: 'guesser' },
+    },
+    blocked,
+    env()
+  );
+  assert.equal(blocked.statusCode, 429);
 });
 
 test('issue requests are rate limited', async () => {

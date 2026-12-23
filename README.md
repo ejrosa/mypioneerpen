@@ -22,7 +22,7 @@ The privacy policy is `public/privacy.html`. After deploy it is available at `ht
 
 Non-Premium users get 3 free letters on the device or browser. Write the drafts, Refresh all three, and refresh one draft each count as one letter. Editing, printing, and sharing a PDF do not. A paid As You Go Premium subscription is unlimited. There is no purchase inside PioneerPen.
 
-The website unlocks from `/?unlock=<signed token>` or from a backup code. `POST /api/premium-issue` accepts only a verifiable store proof: an Apple signed transaction, an Apple transaction id, or a Google Play purchase token. The As You Go app does not send `PIONEERPEN_ISSUE_SECRET`. The 90-day on-device trial has no store receipt, so it cannot mint a website unlock or backup code.
+The website unlocks from `/?unlock=<signed token>` or from a backup code. `POST /api/premium-issue` accepts only a verifiable store proof: an Apple signed transaction, an Apple transaction id, or a Google Play purchase token. The As You Go app does not send `PIONEERPEN_ISSUE_SECRET`. The 90-day on-device trial has no store receipt, so it cannot mint a website unlock or backup code. A backup code expires 30 minutes after issue, works on the first browser that redeems it, and cannot be reused on a different browser. The unlocked session lasts until the Premium end date already granted. A new browser needs a fresh code, and the server re-checks the store proof before issuing it. Wrong redeem attempts are limited to 5 per IP per 15 minutes.
 
 Trial users:
 - iPhone PioneerPen: unlimited letters while As You Go has written an active App Group flag, including the trial.

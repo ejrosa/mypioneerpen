@@ -3,6 +3,7 @@ import { verifyApplePremium } from './apple-premium.js';
 import { verifyGooglePremium } from './google-premium.js';
 import {
   BACKUP_BROWSER_LIMIT,
+  BACKUP_CODE_TTL_SECONDS,
   hashBackupCode,
   makeBackupCode,
   makeLinkToken,
@@ -16,6 +17,8 @@ import {
   backupStoreRequired,
   consumeLinkJti,
   hitIssueRateLimit,
+  hitRedeemFailLimit,
+  redeemAttemptsLimited,
   redeemBackupBrowser,
   saveBackupCode,
 } from './unlock-store.js';
@@ -97,6 +100,7 @@ export async function handleIssue(req, res, env = process.env, deps = {}) {
         premExp: confirmed.premExp || 0,
         browsers: [],
         createdAt: now,
+        expiresAt: now + BACKUP_CODE_TTL_SECONDS * 1000,
         source: confirmed.source,
       },
       env
@@ -105,6 +109,7 @@ export async function handleIssue(req, res, env = process.env, deps = {}) {
       kind: 'backup',
       code,
       premExp: confirmed.premExp || 0,
+      expiresInSeconds: BACKUP_CODE_TTL_SECONDS,
       maxBrowsers: BACKUP_BROWSER_LIMIT,
     });
   }
@@ -142,9 +147,17 @@ export async function handleRedeem(req, res, env = process.env, deps = {}) {
     if (!browserId) {
       return res.status(400).json({ error: 'Missing browser id' });
     }
+    const ip = requestIp(req);
+    if (await redeemAttemptsLimited(ip, env)) {
+      return res.status(429).json({ error: 'Too many backup-code attempts. Try again later.' });
+    }
     const hash = hashBackupCode(body.code, unlock.secret);
-    const redeemed = await redeemBackupBrowser(hash, browserId, BACKUP_BROWSER_LIMIT, env);
+    const redeemed = await redeemBackupBrowser(hash, browserId, env, now);
     if (!redeemed.ok) {
+      const fails = await hitRedeemFailLimit(ip, env);
+      if (fails.limited) {
+        return res.status(429).json({ error: 'Too many backup-code attempts. Try again later.' });
+      }
       return res.status(403).json({ error: redeemed.error });
     }
     if (!premiumStillOpen(redeemed.record.premExp, now)) {
