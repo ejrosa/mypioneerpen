@@ -1,5 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { apiUrl, hapticLight, hapticSuccess, isNativeApp, prepareVoiceInput, sharePdfFile } from './platform.js';
+import {
+  QUOTA_NOTE,
+  consumeLetterIfNeeded,
+  isLetterCapped,
+  readLetterCount,
+} from './letter-quota.js';
+import {
+  redeemUnlockToken,
+  resolvePremium,
+  stripUnlockFromUrl,
+  unlockTokenFromLocation,
+} from './premium.js';
+import { BackupCodeForm, QuotaNote } from './premium-panel.jsx';
 
 // ============================================================================
 // CONFIG — edit these to change the app's behavior without touching UI code
@@ -2641,6 +2654,34 @@ export default function PioneerLetterWizard() {
   const [loading, setLoading] = useState(false);
   const [drafts, setDrafts] = useState(null);
   const [error, setError] = useState(null);
+  const [premium, setPremium] = useState(false);
+  const [letterCount, setLetterCount] = useState(() => readLetterCount());
+  const [quotaNote, setQuotaNote] = useState(false);
+
+  const refreshPremium = async () => {
+    const state = await resolvePremium();
+    setPremium(Boolean(state.premium));
+    return Boolean(state.premium);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const token = unlockTokenFromLocation();
+      if (token) {
+        try {
+          await redeemUnlockToken(token);
+        } catch (err) {
+          if (!cancelled) setError(err.message || 'Could not use this unlock link.');
+        }
+        stripUnlockFromUrl();
+      }
+      if (!cancelled) await refreshPremium();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Splash screen — shown on every app launch until user taps Begin or Skip.
   // Defaults to true so every launch starts with the splash animation.
@@ -2733,9 +2774,18 @@ export default function PioneerLetterWizard() {
       return;
     }
     // Final step: generate
+    const unlocked = premium || (await refreshPremium());
+    if (isLetterCapped({ premium: unlocked, count: letterCount })) {
+      setQuotaNote(true);
+      setError(QUOTA_NOTE);
+      return;
+    }
     setLoading(true);
     try {
       const variants = await generateLetters({ letterType, name, situation, topic, tone, length, language });
+      const used = consumeLetterIfNeeded({ premium: unlocked, action: 'write' });
+      setLetterCount(used.count);
+      setQuotaNote(false);
       setDrafts(variants);
       hapticSuccess();
     } catch (e) {
@@ -2851,6 +2901,10 @@ export default function PioneerLetterWizard() {
           length={length}
           language={language}
           onStartOver={handleStartOver}
+          premium={premium}
+          letterCount={letterCount}
+          setLetterCount={setLetterCount}
+          refreshPremium={refreshPremium}
         />
         <FloatingTimer />
         <BottomTabBar activeTab={currentTab} setActiveTab={setCurrentTab} />
@@ -2873,7 +2927,7 @@ export default function PioneerLetterWizard() {
         {/* Scrollable content area — content overflows inside here, */}
         {/* not on the page, so buttons stay pinned to the bottom. */}
         <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          {error && <div style={styles.errorBox}>{error}</div>}
+          {error && error !== QUOTA_NOTE && <div style={styles.errorBox}>{error}</div>}
 
           {step === 0 && <StepLetterType letterType={letterType} setLetterType={handleLetterTypeChange} /> }
           {step === 1 && <StepRecipient name={name} setName={setName} />}
@@ -2889,6 +2943,17 @@ export default function PioneerLetterWizard() {
           {step === 3 && <StepTone tone={tone} setTone={setTone} recommended={recommendedTone[letterType]} />}
           {step === 4 && <StepLength length={length} setLength={setLength} />}
         </div>
+
+        {step === TOTAL_STEPS - 1 && (quotaNote || isLetterCapped({ premium, count: letterCount })) && (
+          <div style={{ marginBottom: '10px' }}>
+            <QuotaNote visible />
+            <BackupCodeForm onUnlocked={async () => {
+              await refreshPremium();
+              setQuotaNote(false);
+              setError(null);
+            }} />
+          </div>
+        )}
 
         <div style={styles.buttonRow}>
           {step > 0 && (
@@ -2932,8 +2997,13 @@ function DraftsView({
   tone,
   length,
   language,
-  onStartOver
+  onStartOver,
+  premium,
+  letterCount,
+  setLetterCount,
+  refreshPremium
 }) {
+  const [quotaNote, setQuotaNote] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [editedText, setEditedText] = useState(null);
   const [showEnvelope, setShowEnvelope] = useState(false);
@@ -2948,10 +3018,18 @@ function DraftsView({
   // Regenerate all three drafts from scratch using the original inputs.
   // Clears any edits, resets selection to the first draft.
   const handleRefreshAll = async () => {
+    const unlocked = premium || (refreshPremium ? await refreshPremium() : false);
+    if (isLetterCapped({ premium: unlocked, count: letterCount })) {
+      setQuotaNote(true);
+      return;
+    }
 
     setRefreshing('all');
     try {
       const variants = await generateLetters({ letterType, name, situation, topic, tone, length, language });
+      const used = consumeLetterIfNeeded({ premium: unlocked, action: 'refresh-all' });
+      if (setLetterCount) setLetterCount(used.count);
+      setQuotaNote(false);
       setDrafts(variants);
       setSelectedIndex(0);
       setEditedText(null);
@@ -2965,10 +3043,18 @@ function DraftsView({
   // Regenerate only the currently selected draft, keeping the other two.
   // Clears the edit on this one specifically.
   const handleRefreshOne = async () => {
+    const unlocked = premium || (refreshPremium ? await refreshPremium() : false);
+    if (isLetterCapped({ premium: unlocked, count: letterCount })) {
+      setQuotaNote(true);
+      return;
+    }
 
     setRefreshing(selectedIndex);
     try {
       const variants = await generateLetters({ letterType, name, situation, topic, tone, length, language });
+      const used = consumeLetterIfNeeded({ premium: unlocked, action: 'refresh-one' });
+      if (setLetterCount) setLetterCount(used.count);
+      setQuotaNote(false);
       // Pick a replacement at random from the new batch so the refreshed
       // draft differs from what the user just saw, even if the model output similar content.
       const replacement = variants[Math.floor(Math.random() * variants.length)] || variants[0];
@@ -3293,7 +3379,6 @@ function DraftsView({
             ? 'Pick a draft, edit it if you like, then share a PDF or make an envelope.'
             : 'Pick a draft, edit it if you like, then print or make an envelope.'}
         </div>
-
         {/* Tabs for the three variants, with a "refresh this one" button on the right */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px', flexWrap: 'wrap' }}>
           {drafts.map((_, i) => {
@@ -3619,6 +3704,16 @@ function DraftsView({
             </span>
           </button>
         </div>
+
+        {(quotaNote || isLetterCapped({ premium, count: letterCount })) && (
+          <div style={{ marginBottom: '10px' }}>
+            <QuotaNote visible />
+            <BackupCodeForm onUnlocked={async () => {
+              if (refreshPremium) await refreshPremium();
+              setQuotaNote(false);
+            }} />
+          </div>
+        )}
 
         {/* Two secondary actions side by side — refresh regenerates with same inputs, */}
         {/* start over walks back through the wizard. */}

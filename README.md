@@ -6,7 +6,7 @@ Capacitor is the native path on purpose. The UI is one large React screen, and a
 
 ## Website on Vercel
 
-The `/api` folder has to stay at the project root. Vercel serves `api/generate-letter.js` and `api/current-topics.js` as serverless functions.
+The `/api` folder has to stay at the project root. Vercel serves `api/generate-letter.js`, `api/current-topics.js`, and the Premium unlock functions (`api/premium-issue.js`, `api/premium-redeem.js`, `api/premium-status.js`).
 
 1. Import this repo in Vercel, or deploy the folder with the Vercel CLI (`npx vercel`).
 2. In the project settings, add `ANTHROPIC_API_KEY` for Production, Preview, and Development.
@@ -17,6 +17,16 @@ The model id lives in one place: `api/_lib/model.js` (`claude-sonnet-5-5`). Do n
 Generation returns “Something went wrong” when the key is missing or the project was not redeployed after the key was saved. A 404 on `/api/generate-letter` means the `api` folder is not at the repo root.
 
 The privacy policy is `public/privacy.html`. After deploy it is available at `https://mypioneerpen.vercel.app/privacy.html`. App Store Connect needs that URL.
+
+## As You Go Premium
+
+Non-Premium users get 3 free letters on the device or browser. Write the drafts, Refresh all three, and refresh one draft each count as one letter. Editing, printing, and sharing a PDF do not. Premium, including the As You Go trial, is unlimited. There is no purchase inside PioneerPen.
+
+The website unlocks from `/?unlock=<signed token>` or from a backup code. Issue and verify those on the server. Names of the environment variables are in `.env.example`. Production fails closed when signing secrets are missing. Backup codes also need a Redis REST store in production so one code cannot unlock unlimited browsers.
+
+iOS reads App Group `group.com.ejrosa.asyougo`. Add App ID `com.ejrosamedia.pioneerpen` to that group in the Apple Developer portal.
+
+Android looks for a signature-protected content provider from As You Go. That provider is not in As You Go yet. Until it is, Android Premium users are not recognized from the other app. They can still enter a backup code. Do not ship an Android build that caps Premium users without that path.
 
 ## Run on your iPhone
 
@@ -124,6 +134,8 @@ Still manual, after a device build looks right:
 - `src/platform.js` — native detection, API origin, haptics, status bar, share
 - `src/letter-pdf.js` — on-device letter and envelope PDFs
 - `api/generate-letter.js`, `api/current-topics.js` — Vercel functions
+- `api/premium-issue.js`, `api/premium-redeem.js`, `api/premium-status.js` — As You Go Premium unlock
+- `src/letter-quota.js` — three free letters on this device or browser
 - `api/_lib/model.js` — Claude model id
 - `api/_lib/cors.js` — native-origin CORS
 - `ios/`, `android/` — Capacitor projects, committed

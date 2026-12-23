@@ -1,6 +1,15 @@
 {
   "releases": [
     {
+      "version": "1.9",
+      "date": "2026-12-23",
+      "title": "Included with As You Go Premium",
+      "changes": [
+        "Three free letters on this device or browser. As You Go Premium, including the trial, unlocks unlimited letters",
+        "Refreshing drafts counts as a letter. Editing, printing, and sharing a PDF do not"
+      ]
+    },
+    {
       "version": "1.8",
       "date": "2026-12-17",
       "title": "Report a draft",
