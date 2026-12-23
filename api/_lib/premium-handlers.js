@@ -8,38 +8,35 @@ import {
   makeLinkToken,
   makeSessionToken,
   premiumStillOpen,
-  requireIssueSecret,
   requireUnlockSecret,
-  trialReportIsPlausible,
   unlockLinkUrl,
   verifySignedToken,
 } from './unlock-token.js';
 import {
   backupStoreRequired,
   consumeLinkJti,
+  hitIssueRateLimit,
   redeemBackupBrowser,
   saveBackupCode,
 } from './unlock-store.js';
 
-function readIssueAuth(req) {
-  const header = String(req.headers.authorization || '');
-  if (header.toLowerCase().startsWith('bearer ')) return header.slice(7).trim();
-  return String(req.headers['x-pioneerpen-issue-secret'] || '').trim();
-}
-
-function secretsMatch(given, expected) {
-  if (!given || !expected || given.length !== expected.length) return false;
-  let out = 0;
-  for (let i = 0; i < given.length; i += 1) {
-    out |= given.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return out === 0;
+function requestIp(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return forwarded || String(req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown');
 }
 
 export async function confirmPremiumFromRequest(body, env = process.env, deps = {}) {
   const now = deps.now || Date.now();
+  if (body?.trial) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'The on-device As You Go trial cannot unlock the website. A store subscription proof is required.',
+    };
+  }
   if (body?.appleSignedTransaction || body?.appleTransactionId) {
-    return verifyApplePremium({
+    const verify = deps.verifyApplePremium || verifyApplePremium;
+    return verify({
       signedTransaction: body.appleSignedTransaction,
       transactionId: body.appleTransactionId,
       env,
@@ -48,19 +45,19 @@ export async function confirmPremiumFromRequest(body, env = process.env, deps = 
     });
   }
   if (body?.googlePurchaseToken) {
-    return verifyGooglePremium({
+    const verify = deps.verifyGooglePremium || verifyGooglePremium;
+    return verify({
       purchaseToken: body.googlePurchaseToken,
       env,
       fetchImpl: deps.fetchImpl || fetch,
       now,
     });
   }
-  if (body?.trial) {
-    const trial = trialReportIsPlausible(body.trial, now);
-    if (!trial.ok) return { ok: false, status: 403, error: trial.error };
-    return { ok: true, premExp: trial.premExp, source: 'trial' };
-  }
-  return { ok: false, status: 400, error: 'Send an Apple transaction, a Google purchase token, or an As You Go trial report.' };
+  return {
+    ok: false,
+    status: 400,
+    error: 'Send an Apple signed transaction, an Apple transaction id, or a Google Play purchase token.',
+  };
 }
 
 export async function handleIssue(req, res, env = process.env, deps = {}) {
@@ -70,13 +67,12 @@ export async function handleIssue(req, res, env = process.env, deps = {}) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const issue = requireIssueSecret(env);
-  if (!issue.ok) return res.status(issue.status).json({ error: issue.error });
   const unlock = requireUnlockSecret(env);
   if (!unlock.ok) return res.status(unlock.status).json({ error: unlock.error });
 
-  if (!secretsMatch(readIssueAuth(req), issue.secret)) {
-    return res.status(401).json({ error: 'Issue secret rejected' });
+  const rate = await hitIssueRateLimit(requestIp(req), env);
+  if (rate.limited) {
+    return res.status(429).json({ error: 'Too many unlock requests. Try again later.' });
   }
 
   const body = req.body || {};

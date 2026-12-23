@@ -20,10 +20,6 @@ export function unlockSecret(env = process.env) {
   return String(env.PIONEERPEN_UNLOCK_SECRET || '').trim();
 }
 
-export function issueSecret(env = process.env) {
-  return String(env.PIONEERPEN_ISSUE_SECRET || '').trim();
-}
-
 export function requireUnlockSecret(env = process.env) {
   const secret = unlockSecret(env);
   if (secret) return { ok: true, secret };
@@ -31,15 +27,6 @@ export function requireUnlockSecret(env = process.env) {
     return { ok: false, status: 503, error: 'Unlock signing is not configured.' };
   }
   return { ok: true, secret: 'dev-only-pioneerpen-unlock-secret' };
-}
-
-export function requireIssueSecret(env = process.env) {
-  const secret = issueSecret(env);
-  if (secret) return { ok: true, secret };
-  if (isProductionEnv(env)) {
-    return { ok: false, status: 503, error: 'Unlock issuing is not configured.' };
-  }
-  return { ok: true, secret: 'dev-only-pioneerpen-issue-secret' };
 }
 
 export function base64url(input) {

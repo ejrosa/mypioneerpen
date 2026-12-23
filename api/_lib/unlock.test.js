@@ -4,25 +4,21 @@ import {
   BACKUP_BROWSER_LIMIT,
   makeLinkToken,
   makeSessionToken,
-  requireIssueSecret,
   requireUnlockSecret,
   signPayload,
-  trialReportIsPlausible,
   unlockLinkUrl,
   verifySignedToken,
 } from './unlock-token.js';
 import { handleIssue, handleRedeem, handleStatus } from './premium-handlers.js';
-import { resetMemoryStore } from './unlock-store.js';
+import { ISSUE_RATE_LIMIT, resetMemoryStore } from './unlock-store.js';
 import { verifyApplePremium } from './apple-premium.js';
 import { verifyGooglePremium } from './google-premium.js';
 
 const SECRET = 'test-unlock-secret';
-const ISSUE = 'test-issue-secret';
 
 function env(extra = {}) {
   return {
     PIONEERPEN_UNLOCK_SECRET: SECRET,
-    PIONEERPEN_ISSUE_SECRET: ISSUE,
     NODE_ENV: 'test',
     ...extra,
   };
@@ -50,6 +46,10 @@ function mockRes() {
   };
 }
 
+const appleOk = {
+  verifyApplePremium: async () => ({ ok: true, premExp: Date.now() + 10 * 86400000, source: 'apple' }),
+};
+
 test('a signed link token verifies and a tampered token does not', () => {
   const { token } = makeLinkToken({ premExp: Date.now() + 86400000, secret: SECRET });
   const ok = verifySignedToken(token, SECRET, { expectedType: 'link' });
@@ -68,41 +68,31 @@ test('an expired Premium end date rejects the token', () => {
   assert.equal(result.error, 'Premium has ended');
 });
 
-test('production fails closed when unlock secrets are missing', () => {
+test('production fails closed when the unlock secret is missing', () => {
   const missingUnlock = requireUnlockSecret({ VERCEL_ENV: 'production' });
-  const missingIssue = requireIssueSecret({ VERCEL_ENV: 'production' });
   assert.equal(missingUnlock.ok, false);
-  assert.equal(missingIssue.ok, false);
 });
 
-test('the As You Go trial report is accepted only inside a 90-day window', () => {
-  const now = Date.now();
-  const good = trialReportIsPlausible({ startedAt: now - 86400000, expiresAt: now + 80 * 86400000 }, now);
-  assert.equal(good.ok, true);
-  const ended = trialReportIsPlausible({ startedAt: now - 100 * 86400000, expiresAt: now - 1000 }, now);
-  assert.equal(ended.ok, false);
-  const tooLong = trialReportIsPlausible({ startedAt: now, expiresAt: now + 200 * 86400000 }, now);
-  assert.equal(tooLong.ok, false);
-});
-
-test('issue, redeem, and single-use link pass', async () => {
+test('issue, redeem, and single-use link pass without an issue secret', async () => {
   resetMemoryStore();
   const issueRes = mockRes();
   await handleIssue(
     {
       method: 'POST',
-      headers: { authorization: `Bearer ${ISSUE}` },
+      headers: {},
       body: {
         kind: 'link',
-        trial: { startedAt: Date.now() - 1000, expiresAt: Date.now() + 10 * 86400000 },
+        appleSignedTransaction: 'header.payload.sig',
       },
     },
     issueRes,
-    env()
+    env(),
+    appleOk
   );
   assert.equal(issueRes.statusCode, 200);
   assert.match(issueRes.body.url, /^https:\/\/mypioneerpen\.vercel\.app\/\?unlock=/);
   assert.equal(unlockLinkUrl(issueRes.body.token), issueRes.body.url);
+  assert.equal(issueRes.body.expiresInSeconds, 600);
 
   const redeemRes = mockRes();
   await handleRedeem(
@@ -136,14 +126,17 @@ test('a backup code unlocks at most three browsers', async () => {
   await handleIssue(
     {
       method: 'POST',
-      headers: { authorization: `Bearer ${ISSUE}` },
+      headers: {},
       body: {
         kind: 'backup',
-        trial: { startedAt: Date.now() - 1000, expiresAt: Date.now() + 10 * 86400000 },
+        googlePurchaseToken: 'play-token',
       },
     },
     issueRes,
-    env()
+    env(),
+    {
+      verifyGooglePremium: async () => ({ ok: true, premExp: Date.now() + 10 * 86400000, source: 'google' }),
+    }
   );
   assert.equal(issueRes.statusCode, 200);
   assert.match(issueRes.body.code, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
@@ -181,30 +174,66 @@ test('production backup codes fail closed without durable storage', async () => 
   await handleIssue(
     {
       method: 'POST',
-      headers: { authorization: `Bearer ${ISSUE}` },
-      body: {
-        kind: 'backup',
-        trial: { startedAt: Date.now() - 1000, expiresAt: Date.now() + 86400000 },
-      },
+      headers: {},
+      body: { kind: 'backup', appleTransactionId: '1001' },
     },
     res,
-    env({ VERCEL_ENV: 'production' })
+    env({ VERCEL_ENV: 'production' }),
+    appleOk
   );
   assert.equal(res.statusCode, 503);
 });
 
-test('issue rejects a missing secret', async () => {
-  const res = mockRes();
+test('issue rejects missing, trial, and invalid store proof', async () => {
+  resetMemoryStore();
+  const missing = mockRes();
+  await handleIssue(
+    { method: 'POST', headers: {}, body: { kind: 'link' } },
+    missing,
+    env()
+  );
+  assert.equal(missing.statusCode, 400);
+
+  const trial = mockRes();
   await handleIssue(
     {
       method: 'POST',
       headers: {},
       body: { kind: 'link', trial: { startedAt: Date.now(), expiresAt: Date.now() + 86400000 } },
     },
-    res,
+    trial,
     env()
   );
-  assert.equal(res.statusCode, 401);
+  assert.equal(trial.statusCode, 403);
+
+  const invalid = mockRes();
+  await handleIssue(
+    { method: 'POST', headers: {}, body: { kind: 'link', appleTransactionId: 'bad' } },
+    invalid,
+    env(),
+    { verifyApplePremium: async () => ({ ok: false, status: 403, error: 'Transaction is not As You Go Premium' }) }
+  );
+  assert.equal(invalid.statusCode, 403);
+});
+
+test('issue requests are rate limited', async () => {
+  resetMemoryStore();
+  for (let i = 0; i < ISSUE_RATE_LIMIT; i += 1) {
+    const res = mockRes();
+    await handleIssue(
+      { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' }, body: { kind: 'link' } },
+      res,
+      env()
+    );
+    assert.equal(res.statusCode, 400);
+  }
+  const blocked = mockRes();
+  await handleIssue(
+    { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' }, body: { kind: 'link' } },
+    blocked,
+    env()
+  );
+  assert.equal(blocked.statusCode, 429);
 });
 
 test('Apple and Google verification fail closed without credentials', async () => {

@@ -12,7 +12,11 @@ import { isProductionEnv } from './unlock-token.js';
 const memory = {
   usedJti: new Map(),
   backup: new Map(),
+  rate: new Map(),
 };
+
+export const ISSUE_RATE_LIMIT = 8;
+export const ISSUE_RATE_WINDOW_SECONDS = 10 * 60;
 
 function redisConfig(env = process.env) {
   const url = String(env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL || '').trim();
@@ -108,7 +112,27 @@ function backupTtlSeconds(premExp) {
   return Math.max(60, Math.ceil((end - Date.now()) / 1000) + 24 * 60 * 60);
 }
 
+export async function hitIssueRateLimit(key, env = process.env) {
+  const id = String(key || 'unknown').slice(0, 200);
+  if (redisConfig(env)) {
+    const count = Number(await redis(['INCR', `pp:issue:${id}`], env) || 0);
+    if (count === 1) {
+      await redis(['EXPIRE', `pp:issue:${id}`, String(ISSUE_RATE_WINDOW_SECONDS)], env);
+    }
+    return { limited: count > ISSUE_RATE_LIMIT, count };
+  }
+  const now = Date.now();
+  const current = memory.rate.get(id);
+  if (!current || current.resetAt <= now) {
+    memory.rate.set(id, { count: 1, resetAt: now + ISSUE_RATE_WINDOW_SECONDS * 1000 });
+    return { limited: false, count: 1 };
+  }
+  current.count += 1;
+  return { limited: current.count > ISSUE_RATE_LIMIT, count: current.count };
+}
+
 export function resetMemoryStore() {
   memory.usedJti.clear();
   memory.backup.clear();
+  memory.rate.clear();
 }

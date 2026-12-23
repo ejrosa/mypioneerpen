@@ -20,13 +20,20 @@ The privacy policy is `public/privacy.html`. After deploy it is available at `ht
 
 ## As You Go Premium
 
-Non-Premium users get 3 free letters on the device or browser. Write the drafts, Refresh all three, and refresh one draft each count as one letter. Editing, printing, and sharing a PDF do not. Premium, including the As You Go trial, is unlimited. There is no purchase inside PioneerPen.
+Non-Premium users get 3 free letters on the device or browser. Write the drafts, Refresh all three, and refresh one draft each count as one letter. Editing, printing, and sharing a PDF do not. A paid As You Go Premium subscription is unlimited. There is no purchase inside PioneerPen.
 
-The website unlocks from `/?unlock=<signed token>` or from a backup code. Issue and verify those on the server. Names of the environment variables are in `.env.example`. Production fails closed when signing secrets are missing. Backup codes also need a Redis REST store in production so one code cannot unlock unlimited browsers.
+The website unlocks from `/?unlock=<signed token>` or from a backup code. `POST /api/premium-issue` accepts only a verifiable store proof: an Apple signed transaction, an Apple transaction id, or a Google Play purchase token. The As You Go app does not send `PIONEERPEN_ISSUE_SECRET`. The 90-day on-device trial has no store receipt, so it cannot mint a website unlock or backup code.
+
+Trial users:
+- iPhone PioneerPen: unlimited letters while As You Go has written an active App Group flag, including the trial.
+- Android PioneerPen: the App Group does not exist. Until As You Go publishes a signature-protected provider, the native app cannot see the trial. A trial user can still use the 3 free letters. A paid Play subscription can unlock the website or a backup code.
+- Website: trial users without a store receipt stay on the 3 free letters. A store introductory trial, if Apple or Google reports it as the yearly product, is treated as a normal subscription.
+
+Names of the environment variables are in `.env.example`. Production fails closed when signing secrets are missing. Backup codes also need a Redis REST store in production so one code cannot unlock unlimited browsers.
 
 iOS reads App Group `group.com.ejrosa.asyougo`. Add App ID `com.ejrosamedia.pioneerpen` to that group in the Apple Developer portal.
 
-Android looks for a signature-protected content provider from As You Go. That provider is not in As You Go yet. Until it is, Android Premium users are not recognized from the other app. They can still enter a backup code. Do not ship an Android build that caps Premium users without that path.
+Android looks for a signature-protected content provider from As You Go. That provider is not in As You Go yet. Until it is, Android Premium users are not recognized from the other app. Paid subscribers can still enter a backup code. Do not ship an Android build that caps paid Premium users without that path.
 
 ## Run on your iPhone
 
