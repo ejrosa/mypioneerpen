@@ -6,7 +6,7 @@ Capacitor is the native path on purpose. The UI is one large React screen, and a
 
 ## Website on Vercel
 
-The `/api` folder has to stay at the project root. Vercel serves `api/generate-letter.js` and `api/current-topics.js` as serverless functions.
+The `/api` folder has to stay at the project root. Vercel serves `api/generate-letter.js`, `api/current-topics.js`, and the Premium unlock functions (`api/premium-issue.js`, `api/premium-redeem.js`, `api/premium-status.js`).
 
 1. Import this repo in Vercel, or deploy the folder with the Vercel CLI (`npx vercel`).
 2. In the project settings, add `ANTHROPIC_API_KEY` for Production, Preview, and Development.
@@ -17,6 +17,23 @@ The model id lives in one place: `api/_lib/model.js` (`claude-sonnet-5-5`). Do n
 Generation returns “Something went wrong” when the key is missing or the project was not redeployed after the key was saved. A 404 on `/api/generate-letter` means the `api` folder is not at the repo root.
 
 The privacy policy is `public/privacy.html`. After deploy it is available at `https://mypioneerpen.vercel.app/privacy.html`. App Store Connect needs that URL.
+
+## As You Go Premium
+
+Non-Premium users get 3 free letters on the device or browser. Write the drafts, Refresh all three, and refresh one draft each count as one letter. Editing, printing, and sharing a PDF do not. A paid As You Go Premium subscription is unlimited. There is no purchase inside PioneerPen.
+
+The website unlocks from `/?unlock=<signed token>` or from a backup code. `POST /api/premium-issue` accepts only a verifiable store proof: an Apple signed transaction, an Apple transaction id, or a Google Play purchase token. The As You Go app does not send `PIONEERPEN_ISSUE_SECRET`. The 90-day on-device trial has no store receipt, so it cannot mint a website unlock or backup code. A backup code expires 30 minutes after issue, works on the first browser that redeems it, and cannot be reused on a different browser. The unlocked session lasts until the Premium end date already granted. A new browser needs a fresh code, and the server re-checks the store proof before issuing it. Wrong redeem attempts are limited to 5 per IP per 15 minutes.
+
+Trial users:
+- iPhone PioneerPen: unlimited letters while As You Go has written an active App Group flag, including the trial.
+- Android PioneerPen: the App Group does not exist. Until As You Go publishes a signature-protected provider, the native app cannot see the trial. A trial user can still use the 3 free letters. A paid Play subscription can unlock the website or a backup code.
+- Website: trial users without a store receipt stay on the 3 free letters. A store introductory trial, if Apple or Google reports it as the yearly product, is treated as a normal subscription.
+
+Names of the environment variables are in `.env.example`. Production fails closed when signing secrets are missing. Backup codes also need a Redis REST store in production so one code cannot unlock unlimited browsers.
+
+iOS reads App Group `group.com.ejrosa.asyougo`. Add App ID `com.ejrosamedia.pioneerpen` to that group in the Apple Developer portal.
+
+Android looks for a signature-protected content provider from As You Go. That provider is not in As You Go yet. Until it is, Android Premium users are not recognized from the other app. Paid subscribers can still enter a backup code. Do not ship an Android build that caps paid Premium users without that path.
 
 ## Run on your iPhone
 
@@ -124,6 +141,8 @@ Still manual, after a device build looks right:
 - `src/platform.js` — native detection, API origin, haptics, status bar, share
 - `src/letter-pdf.js` — on-device letter and envelope PDFs
 - `api/generate-letter.js`, `api/current-topics.js` — Vercel functions
+- `api/premium-issue.js`, `api/premium-redeem.js`, `api/premium-status.js` — As You Go Premium unlock
+- `src/letter-quota.js` — three free letters on this device or browser
 - `api/_lib/model.js` — Claude model id
 - `api/_lib/cors.js` — native-origin CORS
 - `ios/`, `android/` — Capacitor projects, committed

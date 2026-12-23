@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test api/_lib/letter-response.test.js",
+    "test": "node --test api/_lib/letter-response.test.js api/_lib/unlock.test.js src/letter-quota.test.js",
     "cap:sync": "npm run build && cap sync",
     "ios": "npm run build && cap sync ios && cap open ios",
     "android": "npm run build && cap sync android && cap open android"

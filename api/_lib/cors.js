@@ -25,7 +25,7 @@ const ALLOWED_ORIGINS = new Set([
  * (which does not vary reliably by Origin) still includes a usable
  * Access-Control-Allow-Origin header. That response contains no user data.
  */
-export function applyCors(req, res, { publicGet = false } = {}) {
+export function applyCors(req, res, { publicGet = false, methods = 'POST, OPTIONS' } = {}) {
   const origin = req.headers.origin;
   const allowed = origin && ALLOWED_ORIGINS.has(origin);
 
@@ -36,8 +36,8 @@ export function applyCors(req, res, { publicGet = false } = {}) {
   } else if (allowed) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', methods);
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-PioneerPen-Issue-Secret');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
 

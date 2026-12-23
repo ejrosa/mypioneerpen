@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- As You Go must declare this signature permission and the matching provider. -->
+    <uses-permission android:name="com.ejrosa.asyougo.permission.READ_PREMIUM" />
+    <queries>
+        <package android:name="com.ejrosa.asyougo" />
+        <provider android:authorities="com.ejrosa.asyougo.premium" />
+    </queries>
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
