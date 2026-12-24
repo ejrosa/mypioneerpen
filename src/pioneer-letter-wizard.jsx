@@ -715,6 +715,7 @@ function InstallPrompt() {
 // SPLASH SCREEN — shows on every app launch. Animated fountain pen traverses
 // the screen while the PioneerPen wordmark fades in letter-by-letter.
 // User taps "Begin" (or "Skip" in the corner) to enter the app.
+// "Start Timer" under Begin starts the ministry clock and then enters the app.
 // ============================================================================
 
 function SplashScreen({ onContinue, language, setLanguage }) {
@@ -740,6 +741,18 @@ function SplashScreen({ onContinue, language, setLanguage }) {
     hapticLight();
     // Give the fade-out animation time before swapping to wizard
     setTimeout(() => onContinue(), 420);
+  };
+
+  // Start the ministry timer, then enter the app. A session that is already
+  // running is left alone so a relaunch does not reset the clock.
+  const handleStartTimer = () => {
+    if (leaving) return;
+    try {
+      if (!localStorage.getItem('pioneerTimerStart')) {
+        localStorage.setItem('pioneerTimerStart', String(Date.now()));
+      }
+    } catch {}
+    handleDismiss();
   };
 
   // Per-letter delay: spread across the animation duration
@@ -1007,6 +1020,46 @@ function SplashScreen({ onContinue, language, setLanguage }) {
             }}
           >
             {language === 'tl' ? 'Magsimula' : 'Begin'}
+          </button>
+
+          {/* Start Timer — centered just below Begin, matching the splash mockup */}
+          <button
+            onClick={handleStartTimer}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              marginTop: '-10px',
+              minHeight: '44px',
+              padding: '10px 16px',
+              background: SAGE,
+              border: `1.5px solid ${SAGE_DARK}`,
+              borderRadius: '30px',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              boxShadow: '0 4px 14px rgba(107,133,100,0.35)',
+              opacity: 0,
+              animation: phase >= 2
+                ? 'pioneer-splash-fade-in 0.6s ease-out 0.62s forwards'
+                : 'none'
+            }}
+          >
+            <svg width="13" height="16" viewBox="0 0 13 16" fill="none" aria-hidden="true">
+              <path d="M6.5 0 L3 8 L5 9 L6.5 12 L8 9 L10 8 Z" fill={PARCHMENT}/>
+              <line x1="6.5" y1="2" x2="6.5" y2="9"
+                stroke={SAGE} strokeWidth="0.8" strokeLinecap="round"/>
+              <circle cx="6.5" cy="14" r="1.5" fill={PARCHMENT} opacity="0.8"/>
+            </svg>
+            <span style={{
+              fontSize: '12px',
+              fontWeight: 800,
+              color: PARCHMENT,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase'
+            }}>
+              START TIMER
+            </span>
           </button>
         </div>
 
@@ -2766,6 +2819,7 @@ export default function PioneerLetterWizard() {
 
   // ---------- SPLASH SCREEN ----------
   // Shows on every launch. Taps "Begin" (or "Skip") to enter the wizard.
+  // "Start Timer" starts the clock and then enters the wizard.
   if (showSplash) {
     return (
       <>
