@@ -263,6 +263,13 @@ const FORMSPREE_SUGGESTIONS_ID = 'YOUR_SUGGESTIONS_FORM_ID'; // <-- replace this
 // hides under the tab bar on any screen.
 const TAB_BAR_H = 62;
 
+// Space reserved above the tab bar for the floating Start Timer pill.
+// Sessions, when present, sit above the pill and add their own row.
+const TIMER_PILL_H = 44;
+const TIMER_GAP = 14;
+const TIMER_CLEARANCE = TIMER_PILL_H + TIMER_GAP;
+const TIMER_CLEARANCE_WITH_SESSIONS = TIMER_CLEARANCE + 44;
+
 // iOS reports the notch and home indicator through env(safe-area-inset-*).
 // The Android WebView does not, so Capacitor writes the same insets as
 // --safe-area-inset-* on the document. Prefer the variable, then env().
@@ -300,7 +307,7 @@ const styles = {
     boxShadow: 'none',
     // Safe-area padding for iPhone notches and home indicators,
     // plus comfortable reading padding on all sides.
-    padding: `max(24px, ${SAFE_TOP}) max(20px, ${SAFE_RIGHT}) calc(${TAB_BAR_H}px + 16px + ${SAFE_BOTTOM}) max(20px, ${SAFE_LEFT})`,
+    padding: `max(24px, ${SAFE_TOP}) max(20px, ${SAFE_RIGHT}) calc(${TAB_BAR_H}px + 16px + var(--pp-timer-clearance, 0px) + ${SAFE_BOTTOM}) max(20px, ${SAFE_LEFT})`,
     display: 'flex',
     flexDirection: 'column',
     // Fill the screen height on mobile so buttons are always reachable at the bottom.
@@ -1275,7 +1282,7 @@ function FeedbackForm({ type }) {
     return (
       <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
         <FontLink />
-        <div className="pioneer-card" style={styles.phone}>
+        <div className="pioneer-card pioneer-timer-space" style={styles.phone}>
           <div style={{
             flex: 1,
             display: 'flex',
@@ -1314,7 +1321,7 @@ function FeedbackForm({ type }) {
   return (
     <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
       <FontLink />
-      <div className="pioneer-card" style={styles.phone}>
+      <div className="pioneer-card pioneer-timer-space" style={styles.phone}>
         <h1 style={styles.heading}>{config.heading}</h1>
         <p style={{ fontSize: '14px', color: MUTED, lineHeight: 1.5, marginBottom: '24px', marginTop: '-8px' }}>
           {config.subheading}
@@ -1502,7 +1509,7 @@ function ReviewsView({ onStartOver }) {
     <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
       <FontLink />
       <FloatingTimer />
-      <div className="pioneer-card" style={{ ...styles.phone, minHeight: 'auto' }}>
+      <div className="pioneer-card pioneer-timer-space" style={{ ...styles.phone, minHeight: 'auto' }}>
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div style={{ marginBottom: '20px' }}>
@@ -1807,7 +1814,16 @@ function FloatingTimer() {
     try { localStorage.removeItem('pioneerSessions'); } catch {}
   };
 
-  const fabBottom = `calc(${TAB_BAR_H}px + ${SAFE_BOTTOM} + 14px)`;
+  const fabBottom = `calc(${TAB_BAR_H}px + ${SAFE_BOTTOM} + ${TIMER_GAP}px)`;
+  const showSessionsLink = !running && sessions.length > 0;
+
+  useEffect(() => {
+    const clearance = showSessionsLink ? TIMER_CLEARANCE_WITH_SESSIONS : TIMER_CLEARANCE;
+    document.documentElement.style.setProperty('--pp-timer-clearance', `${clearance}px`);
+    return () => {
+      document.documentElement.style.removeProperty('--pp-timer-clearance');
+    };
+  }, [showSessionsLink]);
 
   return (
     <>
@@ -1831,8 +1847,8 @@ function FloatingTimer() {
           className="no-print"
           style={{
             position: 'fixed',
-            top: `calc(${SAFE_TOP} + 80px)`,
-            left: '14px',
+            bottom: fabBottom,
+            right: `calc(14px + ${SAFE_RIGHT})`,
             background: CARD,
             border: `1px solid ${BORDER}`,
             color: SAGE_DARK,
@@ -1856,11 +1872,11 @@ function FloatingTimer() {
         className="no-print"
         style={{
           position: 'fixed',
-          top: `calc(${SAFE_TOP} + 14px)`,
-          left: '14px',
+          bottom: fabBottom,
+          left: `calc(14px + ${SAFE_LEFT})`,
           zIndex: 200,
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: 'column-reverse',
           alignItems: 'flex-start',
           gap: '5px'
         }}
@@ -1944,7 +1960,7 @@ function FloatingTimer() {
         </button>
 
         {/* Sessions link — only when stopped */}
-        {!running && sessions.length > 0 && (
+        {showSessionsLink && (
           <button
             onClick={() => setShowSessions(true)}
             style={{
@@ -2816,7 +2832,7 @@ export default function PioneerLetterWizard() {
         <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
           <FontLink />
           <InstallPrompt />
-          <div className="pioneer-card" style={styles.phone}>
+          <div className="pioneer-card pioneer-timer-space" style={styles.phone}>
             <div style={styles.loadingWrap}>
               <Spinner />
               <div style={{ fontSize: '16px' }}>Writing three drafts…</div>
@@ -2861,7 +2877,7 @@ export default function PioneerLetterWizard() {
       <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
         <FontLink />
         <InstallPrompt />
-        <div className="pioneer-card" style={styles.phone}>
+        <div className="pioneer-card pioneer-timer-space pioneer-wizard-fit" style={styles.phone}>
         <div style={styles.stepLabel}>Step {step + 1} of {TOTAL_STEPS}</div>
         <div style={styles.progressTrack}>
           <div style={{ ...styles.progressFill, width: `${((step + 1) / TOTAL_STEPS) * 100}%` }} />
@@ -3283,7 +3299,7 @@ function DraftsView({
       <InstallPrompt />
 
       {/* ---------- SCREEN UI (hidden during print) ---------- */}
-      <div className="no-print pioneer-card" style={{ ...styles.phone, minHeight: 'auto', maxWidth: '560px' }}>
+      <div className="no-print pioneer-card pioneer-timer-space" style={{ ...styles.phone, minHeight: 'auto', maxWidth: '560px' }}>
         <h1 style={styles.heading}>Your drafts</h1>
         <div style={{ fontSize: '14px', color: MUTED, marginBottom: '18px' }}>
           {nativeApp
@@ -4319,6 +4335,17 @@ function FontLink() {
           box-shadow: 0 0 0 3px color-mix(in srgb, ${SAGE} 28%, transparent);
         }
 
+        .pioneer-timer-space {
+          padding-bottom: calc(${TAB_BAR_H}px + 16px + var(--pp-timer-clearance, ${TIMER_CLEARANCE}px) + ${SAFE_BOTTOM}) !important;
+        }
+        @media (max-width: 519px) {
+          .pioneer-card.pioneer-wizard-fit {
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            overflow: hidden;
+          }
+        }
+
         @media (min-width: 520px) {
           .pioneer-outer {
             padding: 24px 16px !important;
@@ -4331,6 +4358,9 @@ function FontLink() {
             border-radius: 24px !important;
             box-shadow: 0 8px 28px rgba(42, 36, 28, 0.06) !important;
             padding: 28px 24px calc(${TAB_BAR_H}px + 16px) !important;
+          }
+          .pioneer-card.pioneer-timer-space {
+            padding-bottom: calc(${TAB_BAR_H}px + 16px + var(--pp-timer-clearance, ${TIMER_CLEARANCE}px)) !important;
           }
         }
       `;
