@@ -1329,6 +1329,7 @@ function FeedbackForm({ type }) {
       <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
         <FontLink />
         <div className="pioneer-card" style={styles.phone}>
+          <FloatingTimer />
           <div style={{
             flex: 1,
             display: 'flex',
@@ -1368,6 +1369,7 @@ function FeedbackForm({ type }) {
     <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
       <FontLink />
       <div className="pioneer-card" style={styles.phone}>
+        <FloatingTimer />
         <h1 style={styles.heading}>{config.heading}</h1>
         <p style={{ fontSize: '14px', color: MUTED, lineHeight: 1.5, marginBottom: '24px', marginTop: '-8px' }}>
           {config.subheading}
@@ -1554,8 +1556,8 @@ function ReviewsView({ onStartOver }) {
   return (
     <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
       <FontLink />
-      <FloatingTimer />
       <div className="pioneer-card" style={{ ...styles.phone, minHeight: 'auto' }}>
+        <FloatingTimer />
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div style={{ marginBottom: '20px' }}>
@@ -1735,7 +1737,7 @@ function ReviewsView({ onStartOver }) {
 // Sessions are saved to localStorage so they survive app closes.
 // ============================================================================
 
-function FloatingTimer() {
+function FloatingTimer({ stepLabel } = {}) {
   const [running, setRunning]           = useState(false);
   const [startTime, setStartTime]       = useState(null);
   const [elapsed, setElapsed]           = useState(0);
@@ -1813,16 +1815,9 @@ function FloatingTimer() {
     return () => clearInterval(id);
   }, [running, startTime]);
 
-  // ── Start / Stop ──────────────────────────────────────────────────────────
-  const handleStart = () => {
-    const now = Date.now();
-    setStartTime(now);
-    setRunning(true);
-    setElapsed(0);
-    hapticLight();
-    try { localStorage.setItem('pioneerTimerStart', String(now)); } catch {}
-  };
-
+  // ── Stop ──────────────────────────────────────────────────────────────────
+  // Start lives on the splash screen. After launch this control only shows a
+  // running clock and Stop, so the letter screens stay clear of the old pill.
   const handleStop = () => {
     const end = Date.now();
     const duration = Math.floor((end - startTime) / 1000);
@@ -1860,8 +1855,6 @@ function FloatingTimer() {
     try { localStorage.removeItem('pioneerSessions'); } catch {}
   };
 
-  const fabBottom = `calc(${TAB_BAR_H}px + ${SAFE_BOTTOM} + 14px)`;
-
   return (
     <>
       <style>{`
@@ -1877,149 +1870,133 @@ function FloatingTimer() {
         }
       `}</style>
 
-      {/* ── Toast notification ──────────────────────────────────────────────── */}
-      {toast && (
+      {/* Running clock, stop, and session history sit in the header row so
+          they never cover Step 1 of 5, the progress bar, or the letter list. */}
+      {(stepLabel || running || toast || (!running && sessions.length > 0)) && (
         <div
-          key={toast.key}
           className="no-print"
-          style={{
-            position: 'fixed',
-            top: `calc(${SAFE_TOP} + 80px)`,
-            left: '14px',
-            background: CARD,
-            border: `1px solid ${BORDER}`,
-            color: SAGE_DARK,
-            fontSize: '12px',
-            fontWeight: 600,
-            padding: '7px 13px',
-            borderRadius: '20px',
-            boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-            zIndex: 300,
-            letterSpacing: '0.02em',
-            animation: 'pioneer-timer-toast 3s ease-out forwards',
-            pointerEvents: 'none'
-          }}
-        >
-          ✦ {toast.text}
-        </div>
-      )}
-
-      {/* ── Floating timer pill ─────────────────────────────────────────────── */}
-      <div
-        className="no-print"
-        style={{
-          position: 'fixed',
-          top: `calc(${SAFE_TOP} + 14px)`,
-          left: '14px',
-          zIndex: 200,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-start',
-          gap: '5px'
-        }}
-      >
-        {/* Main pill button */}
-        <button
-          onClick={running ? handleStop : handleStart}
           style={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: stepLabel ? 'space-between' : 'center',
             gap: '8px',
-            minHeight: '44px',
-            padding: running ? '10px 16px' : '10px 16px',
-            background: running ? INK : SAGE,
-            border: `1.5px solid ${running ? INK : SAGE_DARK}`,
-            borderRadius: '30px',
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            boxShadow: running
-              ? '0 4px 20px rgba(28,27,23,0.25)'
-              : '0 4px 14px rgba(107,133,100,0.35)',
-            transition: 'all 0.2s ease'
+            marginBottom: stepLabel ? '10px' : (running || sessions.length > 0 || toast ? '12px' : '0'),
+            flexShrink: 0
           }}
         >
-          {running ? (
-            <>
-              {/* Breathing dot */}
-              <span style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: ROSE,
-                flexShrink: 0,
-                animation: 'pioneer-timer-breathe 1.6s ease-in-out infinite'
-              }} />
-              {/* Elapsed time */}
-              <span style={{
-                fontSize: '15px',
-                fontWeight: 800,
-                color: PARCHMENT,
-                fontVariantNumeric: 'tabular-nums',
-                letterSpacing: '0.06em',
-                minWidth: '52px',
-                textAlign: 'left',
-                textTransform: 'uppercase'
-              }}>
-                {formatElapsed(elapsed)}
-              </span>
-              {/* Stop label */}
-              <span style={{
-                fontSize: '11px',
-                fontWeight: 800,
-                color: PARCHMENT,
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase'
-              }}>
-                STOP
-              </span>
-            </>
-          ) : (
-            <>
-              {/* Pen nib icon — white when on green background */}
-              <svg width="13" height="16" viewBox="0 0 13 16" fill="none">
-                <path d="M6.5 0 L3 8 L5 9 L6.5 12 L8 9 L10 8 Z" fill={PARCHMENT}/>
-                <line x1="6.5" y1="2" x2="6.5" y2="9"
-                  stroke={SAGE} strokeWidth="0.8" strokeLinecap="round"/>
-                <circle cx="6.5" cy="14" r="1.5" fill={PARCHMENT} opacity="0.8"/>
-              </svg>
-              {/* Label */}
-              <span style={{
-                fontSize: '12px',
-                fontWeight: 800,
-                color: PARCHMENT,
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase'
-              }}>
-                START TIMER
-              </span>
-            </>
+          {stepLabel && (
+            <div style={{
+              ...styles.stepLabel,
+              marginBottom: 0,
+              textAlign: (running || toast || sessions.length > 0) ? 'left' : 'center',
+              flex: '1 1 auto'
+            }}>
+              {stepLabel}
+            </div>
           )}
-        </button>
 
-        {/* Sessions link — only when stopped */}
-        {!running && sessions.length > 0 && (
-          <button
-            onClick={() => setShowSessions(true)}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '11px',
-              color: MUTED,
-              fontFamily: 'inherit',
-              minHeight: '44px',
-              padding: '10px 8px',
-              letterSpacing: '0.02em',
-              textDecoration: 'underline',
-              textDecorationStyle: 'dotted',
-              textUnderlineOffset: '3px',
-              textAlign: 'left'
-            }}
-          >
-            {sessions.length} session{sessions.length !== 1 ? 's' : ''}
-          </button>
-        )}
-      </div>
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: stepLabel ? 'flex-end' : 'center',
+            gap: '4px',
+            flexShrink: 0
+          }}>
+            {toast && (
+              <div
+                key={toast.key}
+                style={{
+                  background: CARD,
+                  border: `1px solid ${BORDER}`,
+                  color: SAGE_DARK,
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  padding: '7px 13px',
+                  borderRadius: '20px',
+                  boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
+                  letterSpacing: '0.02em',
+                  animation: 'pioneer-timer-toast 3s ease-out forwards',
+                  pointerEvents: 'none'
+                }}
+              >
+                ✦ {toast.text}
+              </div>
+            )}
+
+            {running && (
+              <button
+                className="pioneer-timer-stop"
+                onClick={handleStop}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '40px',
+                  padding: '8px 12px',
+                  background: INK,
+                  border: `1.5px solid ${INK}`,
+                  borderRadius: '30px',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  boxShadow: '0 4px 20px rgba(28,27,23,0.25)'
+                }}
+              >
+                <span style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  background: ROSE,
+                  flexShrink: 0,
+                  animation: 'pioneer-timer-breathe 1.6s ease-in-out infinite'
+                }} />
+                <span style={{
+                  fontSize: '14px',
+                  fontWeight: 800,
+                  color: PARCHMENT,
+                  fontVariantNumeric: 'tabular-nums',
+                  letterSpacing: '0.06em',
+                  minWidth: '48px',
+                  textAlign: 'left'
+                }}>
+                  {formatElapsed(elapsed)}
+                </span>
+                <span style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  color: PARCHMENT,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase'
+                }}>
+                  STOP
+                </span>
+              </button>
+            )}
+
+            {!running && !toast && sessions.length > 0 && (
+              <button
+                onClick={() => setShowSessions(true)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '11px',
+                  color: MUTED,
+                  fontFamily: 'inherit',
+                  minHeight: '28px',
+                  padding: '4px 2px',
+                  letterSpacing: '0.02em',
+                  textDecoration: 'underline',
+                  textDecorationStyle: 'dotted',
+                  textUnderlineOffset: '3px',
+                  textAlign: 'right'
+                }}
+              >
+                {sessions.length} session{sessions.length !== 1 ? 's' : ''}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Sessions bottom sheet ───────────────────────────────────────────── */}
       {showSessions && (
@@ -2278,7 +2255,7 @@ function AppFooter() {
   return (
     <>
       <div
-        className="no-print"
+        className="no-print pioneer-footer"
         style={{
           marginTop: '20px',
           paddingTop: '14px',
@@ -2838,7 +2815,6 @@ export default function PioneerLetterWizard() {
     return (
       <>
         <FeedbackForm type="ticket" />
-        <FloatingTimer />
         <BottomTabBar activeTab={currentTab} setActiveTab={setCurrentTab} />
       </>
     );
@@ -2848,7 +2824,6 @@ export default function PioneerLetterWizard() {
     return (
       <>
         <FeedbackForm type="suggest" />
-        <FloatingTimer />
         <BottomTabBar activeTab={currentTab} setActiveTab={setCurrentTab} />
       </>
     );
@@ -2871,6 +2846,7 @@ export default function PioneerLetterWizard() {
           <FontLink />
           <InstallPrompt />
           <div className="pioneer-card" style={styles.phone}>
+            <FloatingTimer />
             <div style={styles.loadingWrap}>
               <Spinner />
               <div style={{ fontSize: '16px' }}>Writing three drafts…</div>
@@ -2880,7 +2856,6 @@ export default function PioneerLetterWizard() {
             </div>
           </div>
         </div>
-        <FloatingTimer />
         <BottomTabBar activeTab={currentTab} setActiveTab={setCurrentTab} />
       </>
     );
@@ -2903,7 +2878,6 @@ export default function PioneerLetterWizard() {
           language={language}
           onStartOver={handleStartOver}
         />
-        <FloatingTimer />
         <BottomTabBar activeTab={currentTab} setActiveTab={setCurrentTab} />
       </>
     );
@@ -2915,15 +2889,15 @@ export default function PioneerLetterWizard() {
       <div className="pioneer-outer" style={{ ...styles.outer, paddingBottom: `${TAB_BAR_H + 20}px` }}>
         <FontLink />
         <InstallPrompt />
-        <div className="pioneer-card" style={styles.phone}>
-        <div style={styles.stepLabel}>Step {step + 1} of {TOTAL_STEPS}</div>
-        <div style={styles.progressTrack}>
+        <div className="pioneer-card pioneer-wizard-fit" style={styles.phone}>
+        <FloatingTimer stepLabel={`Step ${step + 1} of ${TOTAL_STEPS}`} />
+        <div className="pioneer-progress" style={{ ...styles.progressTrack, marginBottom: '8px' }}>
           <div style={{ ...styles.progressFill, width: `${((step + 1) / TOTAL_STEPS) * 100}%` }} />
         </div>
 
         {/* Scrollable content area — content overflows inside here, */}
         {/* not on the page, so buttons stay pinned to the bottom. */}
-        <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <div className="pioneer-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
           {error && <div style={styles.errorBox}>{error}</div>}
 
           {step === 0 && <StepLetterType letterType={letterType} setLetterType={handleLetterTypeChange} /> }
@@ -2941,7 +2915,7 @@ export default function PioneerLetterWizard() {
           {step === 4 && <StepLength length={length} setLength={setLength} />}
         </div>
 
-        <div style={styles.buttonRow}>
+        <div className="pioneer-actions" style={styles.buttonRow}>
           {step > 0 && (
             <button style={styles.backBtn} onClick={handleBack}>
               Back
@@ -2962,7 +2936,6 @@ export default function PioneerLetterWizard() {
         <AppFooter />
       </div>
     </div>
-      <FloatingTimer />
         <BottomTabBar activeTab={currentTab} setActiveTab={setCurrentTab} />
     </>
   );
@@ -3338,6 +3311,7 @@ function DraftsView({
 
       {/* ---------- SCREEN UI (hidden during print) ---------- */}
       <div className="no-print pioneer-card" style={{ ...styles.phone, minHeight: 'auto', maxWidth: '560px' }}>
+        <FloatingTimer />
         <h1 style={styles.heading}>Your drafts</h1>
         <div style={{ fontSize: '14px', color: MUTED, marginBottom: '18px' }}>
           {nativeApp
@@ -3915,15 +3889,16 @@ function PrintStyles() {
 function StepLetterType({ letterType, setLetterType }) {
   return (
     <>
-      <h1 style={styles.heading}>What kind of letter?</h1>
-      <div style={{ fontSize: '15px', color: MUTED, marginBottom: '18px', lineHeight: 1.5 }}>
+      <h1 className="pioneer-letter-heading" style={styles.heading}>What kind of letter?</h1>
+      <div className="pioneer-letter-sub" style={{ fontSize: '15px', color: MUTED, marginBottom: '18px', lineHeight: 1.5 }}>
         Pick the one that fits best. You can always change it.
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div className="pioneer-letter-options" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {LETTER_TYPE_OPTIONS.map((opt) => {
           const selected = letterType === opt.id;
           return (
             <button
+              className="pioneer-letter-option"
               key={opt.id}
               onClick={() => setLetterType(opt.id)}
               style={{
@@ -4354,10 +4329,13 @@ function FontLink() {
   // so the type loads offline inside the native shell. This stylesheet only
   // handles focus, pressed states, and the desktop card.
   useEffect(() => {
-    if (!document.getElementById('pioneer-responsive')) {
-      const style = document.createElement('style');
+    let style = document.getElementById('pioneer-responsive');
+    if (!style) {
+      style = document.createElement('style');
       style.id = 'pioneer-responsive';
-      style.textContent = `
+      document.head.appendChild(style);
+    }
+    style.textContent = `
         html { -webkit-text-size-adjust: 100%; color-scheme: light; }
         body { margin: 0; overscroll-behavior: none; background: ${PARCHMENT}; }
         button, input, textarea { -webkit-tap-highlight-color: transparent; }
@@ -4373,10 +4351,55 @@ function FontLink() {
           box-shadow: 0 0 0 3px color-mix(in srgb, ${SAGE} 28%, transparent);
         }
 
+        .pioneer-card.pioneer-wizard-fit {
+          height: 100dvh !important;
+          max-height: 100dvh !important;
+          overflow: hidden;
+        }
+
+        @media (max-height: 560px) {
+          .pioneer-wizard-fit .pioneer-footer {
+            display: none !important;
+          }
+          .pioneer-wizard-fit {
+            padding-top: 8px !important;
+            padding-bottom: calc(${TAB_BAR_H}px + 6px) !important;
+          }
+          .pioneer-wizard-fit .pioneer-progress {
+            margin-bottom: 4px !important;
+          }
+          .pioneer-wizard-fit .pioneer-actions {
+            padding-top: 8px !important;
+          }
+          .pioneer-wizard-fit .pioneer-letter-heading {
+            font-size: 22px !important;
+            margin-bottom: 6px !important;
+          }
+          .pioneer-wizard-fit .pioneer-letter-sub {
+            margin-bottom: 8px !important;
+          }
+          .pioneer-wizard-fit .pioneer-letter-options {
+            gap: 8px !important;
+          }
+          .pioneer-wizard-fit .pioneer-letter-option {
+            padding: 10px 14px !important;
+          }
+          .pioneer-wizard-fit .pioneer-scroll {
+            padding-bottom: 8px;
+          }
+          .pioneer-timer-stop {
+            min-height: 32px !important;
+            padding: 5px 10px !important;
+          }
+        }
+
         @media (min-width: 520px) {
           .pioneer-outer {
             padding: 24px 16px !important;
             align-items: flex-start !important;
+          }
+          .pioneer-outer:has(.pioneer-wizard-fit) {
+            padding: 8px 16px !important;
           }
           .pioneer-card {
             min-height: 620px !important;
@@ -4386,10 +4409,24 @@ function FontLink() {
             box-shadow: 0 8px 28px rgba(42, 36, 28, 0.06) !important;
             padding: 28px 24px calc(${TAB_BAR_H}px + 16px) !important;
           }
+          .pioneer-card.pioneer-wizard-fit {
+            min-height: min(620px, calc(100dvh - 16px)) !important;
+            height: calc(100dvh - 16px) !important;
+            max-height: calc(100dvh - 16px) !important;
+            padding: 10px 24px calc(${TAB_BAR_H}px + 8px) !important;
+          }
+          .pioneer-wizard-fit .pioneer-actions {
+            padding-top: 8px !important;
+          }
+          .pioneer-wizard-fit .pioneer-progress {
+            margin-bottom: 4px !important;
+          }
+          .pioneer-wizard-fit .pioneer-footer {
+            margin-top: 8px !important;
+            padding-top: 8px !important;
+          }
         }
       `;
-      document.head.appendChild(style);
-    }
   }, []);
   return null;
 }
